@@ -128,7 +128,25 @@ export function GmConsole({ onNotify, onConfirm }: GmConsoleProps) {
       )
       .subscribe();
 
+    const timer = window.setInterval(() => {
+      if (!document.hidden) {
+        void loadAll();
+      }
+    }, 30_000);
+
+    const handleVisibilityOrFocus = () => {
+      if (!document.hidden) {
+        void loadAll();
+      }
+    };
+
+    window.addEventListener('focus', handleVisibilityOrFocus);
+    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+
     return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', handleVisibilityOrFocus);
+      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
       void supabase.removeChannel(channel);
     };
   }, [authed, loadAll]);
@@ -470,7 +488,8 @@ export function GmConsole({ onNotify, onConfirm }: GmConsoleProps) {
                 type="password"
                 value={pwdInput}
                 onChange={(e) => setPwdInput(e.target.value)}
-                placeholder="默认密码：gm888"
+                placeholder="请输入权限密码"
+                autoComplete="current-password"
                 className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-600"
               />
             </div>

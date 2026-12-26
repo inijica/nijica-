@@ -25,28 +25,33 @@ export function GmPlayerCard({
   const [inventory, setInventory] = useState(player.inventory || '');
   const [secretNote, setSecretNote] = useState(player.secret_note || '');
   const [saving, setSaving] = useState(false);
+  const [dirty, setDirty] = useState(false);
 
   const [dragIdx, setDragIdx] = useState<number | null>(null);
   const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
 
   useEffect(() => {
+    if (dirty) return;
     setStats(normalizeStats(player.stats, player.hp));
     setPublicStatus(player.public_status || '');
     setInventory(player.inventory || '');
     setSecretNote(player.secret_note || '');
-  }, [player]);
+  }, [player, dirty]);
 
   const handleStatChange = (idx: number, field: 'k' | 'v', val: string) => {
+    setDirty(true);
     setStats((prev) =>
       prev.map((item, i) => (i === idx ? { ...item, [field]: val } : item))
     );
   };
 
   const handleAddStat = () => {
+    setDirty(true);
     setStats((prev) => [...prev, { k: '', v: '' }]);
   };
 
   const handleRemoveStat = (idx: number) => {
+    setDirty(true);
     setStats((prev) => prev.filter((_, i) => i !== idx));
   };
 
@@ -56,6 +61,7 @@ export function GmPlayerCard({
       setDragOverIdx(null);
       return;
     }
+    setDirty(true);
     setStats((prev) => {
       const next = [...prev];
       const [moved] = next.splice(dragIdx, 1);
@@ -88,6 +94,7 @@ export function GmPlayerCard({
         return;
       }
 
+      setDirty(false);
       onNotify('success', `已保存「${player.name}」属性顺序与状态并同步给玩家`);
       onUpdated();
     } finally {
@@ -206,7 +213,10 @@ export function GmPlayerCard({
           <input
             type="text"
             value={publicStatus}
-            onChange={(e) => setPublicStatus(e.target.value)}
+            onChange={(e) => {
+              setDirty(true);
+              setPublicStatus(e.target.value);
+            }}
             className="w-full px-3 py-1.5 text-sm bg-white border border-slate-300 rounded-md text-slate-900 focus:outline-none focus:border-sky-600"
           />
         </div>
@@ -218,7 +228,10 @@ export function GmPlayerCard({
           <input
             type="text"
             value={inventory}
-            onChange={(e) => setInventory(e.target.value)}
+            onChange={(e) => {
+              setDirty(true);
+              setInventory(e.target.value);
+            }}
             className="w-full px-3 py-1.5 text-sm bg-white border border-slate-300 rounded-md text-slate-900 focus:outline-none focus:border-sky-600"
           />
         </div>
@@ -230,7 +243,10 @@ export function GmPlayerCard({
           <input
             type="text"
             value={secretNote}
-            onChange={(e) => setSecretNote(e.target.value)}
+            onChange={(e) => {
+              setDirty(true);
+              setSecretNote(e.target.value);
+            }}
             className="w-full px-3 py-1.5 text-sm bg-purple-50/40 border border-purple-200 rounded-md text-slate-900 focus:bg-white focus:outline-none focus:border-purple-500"
           />
         </div>

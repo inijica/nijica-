@@ -11,7 +11,7 @@ import {
 
 export const SUPABASE_URL = 'https://uypuyfhygturmjfaoqqr.supabase.co';
 export const SUPABASE_KEY = 'sb_publishable_Pze6WBtqqU9H9Y4ZGQkTdw_9l-EZFqW';
-export const GM_PASSWORD = 'gm888';
+export const GM_PASSWORD = '352003';
 
 export const SYS_SCENARIO_NAME = '__SYS_SCENARIO__';
 export const SYS_CLEAR_PUBLIC_NAME = '__SYS_CLEAR_PUBLIC__';

@@ -57,16 +57,36 @@ export function PlayerTerminal({ initialCode, onNotify }: PlayerTerminalProps) {
   const [isSecretAction, setIsSecretAction] = useState(false);
   const [submittingAction, setSubmittingAction] = useState(false);
 
-  const loadSyncData = useCallback(async () => {
-    const [fetchedLogs, fetchedScenario, fetchedClear] = await Promise.all([
-      fetchRegularLogs(80),
-      fetchScenario(),
-      fetchClearState(),
-    ]);
+  const loadSyncData = useCallback(async (playerId?: number) => {
+    const tasks: [
+      Promise<LogEntry[]>,
+      Promise<ScenarioData>,
+      Promise<{ rowId: number | null; state: PublicClearState }>,
+    ] = [fetchRegularLogs(80), fetchScenario(), fetchClearState()];
+
+    const [fetchedLogs, fetchedScenario, fetchedClear] = await Promise.all(tasks);
     setLogs(fetchedLogs);
     setScenario(fetchedScenario);
     setClearState(fetchedClear.state);
-  }, []);
+
+    if (playerId !== undefined) {
+      const { data: latestPlayer, error } = await supabase
+        .from('players')
+        .select('*')
+        .eq('id', playerId)
+        .maybeSingle();
+
+      if (!error) {
+        if (latestPlayer) {
+          setCurrentPlayer(latestPlayer as Player);
+        } else {
+          localStorage.removeItem('rpg_passcode');
+          setCurrentPlayer(null);
+          onNotify('error', '该轮回者记录已被主神移除，已断开连接');
+        }
+      }
+    }
+  }, [onNotify]);
 
   const performLogin = useCallback(
     async (rawCode: string, silentError = false) => {
@@ -155,7 +175,27 @@ export function PlayerTerminal({ initialCode, onNotify }: PlayerTerminalProps) {
       )
       .subscribe();
 
+    const playerId = currentPlayer.id;
+
+    const timer = window.setInterval(() => {
+      if (!document.hidden) {
+        void loadSyncData(playerId);
+      }
+    }, 30_000);
+
+    const handleVisibilityOrFocus = () => {
+      if (!document.hidden) {
+        void loadSyncData(playerId);
+      }
+    };
+
+    window.addEventListener('focus', handleVisibilityOrFocus);
+    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+
     return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', handleVisibilityOrFocus);
+      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
       void supabase.removeChannel(channel);
     };
   }, [currentPlayer?.id, loadSyncData, onNotify]);
@@ -253,7 +293,7 @@ export function PlayerTerminal({ initialCode, onNotify }: PlayerTerminalProps) {
                 type="password"
                 value={passcodeInput}
                 onChange={(e) => setPasscodeInput(e.target.value)}
-                placeholder="例如：1111"
+                placeholder="请输入轮回者专属编号"
                 autoComplete="off"
                 className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-600"
               />
