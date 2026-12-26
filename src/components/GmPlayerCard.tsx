@@ -37,8 +37,10 @@ export function GmPlayerCard({
 
   const [dragIdx, setDragIdx] = useState<number | null>(null);
   const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
+  const [armedStatDragIdx, setArmedStatDragIdx] = useState<number | null>(null);
   const [skillDragIdx, setSkillDragIdx] = useState<number | null>(null);
   const [skillDragOverIdx, setSkillDragOverIdx] = useState<number | null>(null);
+  const [armedSkillDragIdx, setArmedSkillDragIdx] = useState<number | null>(null);
 
   useEffect(() => {
     if (dirty) return;
@@ -188,9 +190,16 @@ export function GmPlayerCard({
           {stats.map((stat, idx) => (
             <div
               key={idx}
-              draggable
-              onDragStart={() => setDragIdx(idx)}
+              draggable={armedStatDragIdx === idx}
+              onDragStart={(e) => {
+                if (armedStatDragIdx !== idx) {
+                  e.preventDefault();
+                  return;
+                }
+                setDragIdx(idx);
+              }}
               onDragOver={(e) => {
+                if (dragIdx === null) return;
                 e.preventDefault();
                 if (dragOverIdx !== idx) setDragOverIdx(idx);
               }}
@@ -198,20 +207,29 @@ export function GmPlayerCard({
                 if (dragOverIdx === idx) setDragOverIdx(null);
               }}
               onDrop={(e) => {
+                if (dragIdx === null) return;
                 e.preventDefault();
                 handleDrop(idx);
+                setArmedStatDragIdx(null);
               }}
               onDragEnd={() => {
                 setDragIdx(null);
                 setDragOverIdx(null);
+                setArmedStatDragIdx(null);
               }}
               className={`flex items-center gap-1.5 rounded-md transition-colors ${
                 dragIdx === idx ? 'opacity-45 bg-sky-50' : ''
               } ${dragOverIdx === idx && dragIdx !== idx ? 'border-t-2 border-sky-500 pt-1' : ''}`}
             >
               <span
-                className="text-slate-400 hover:text-sky-600 cursor-grab active:cursor-grabbing p-1 shrink-0"
-                title="拖拽调整顺序"
+                onMouseEnter={() => setArmedStatDragIdx(idx)}
+                onMouseLeave={() => {
+                  if (dragIdx === null) setArmedStatDragIdx(null);
+                }}
+                onMouseDown={() => setArmedStatDragIdx(idx)}
+                onTouchStart={() => setArmedStatDragIdx(idx)}
+                className="text-slate-400 hover:text-sky-600 cursor-grab active:cursor-grabbing p-1 shrink-0 select-none"
+                title="按住此处上下拖拽排序"
               >
                 <GripVertical className="w-4 h-4" />
               </span>
@@ -267,9 +285,16 @@ export function GmPlayerCard({
             {skills.map((skill, idx) => (
               <div
                 key={idx}
-                draggable
-                onDragStart={() => setSkillDragIdx(idx)}
+                draggable={armedSkillDragIdx === idx}
+                onDragStart={(e) => {
+                  if (armedSkillDragIdx !== idx) {
+                    e.preventDefault();
+                    return;
+                  }
+                  setSkillDragIdx(idx);
+                }}
                 onDragOver={(e) => {
+                  if (skillDragIdx === null) return;
                   e.preventDefault();
                   if (skillDragOverIdx !== idx) setSkillDragOverIdx(idx);
                 }}
@@ -277,20 +302,29 @@ export function GmPlayerCard({
                   if (skillDragOverIdx === idx) setSkillDragOverIdx(null);
                 }}
                 onDrop={(e) => {
+                  if (skillDragIdx === null) return;
                   e.preventDefault();
                   handleSkillDrop(idx);
+                  setArmedSkillDragIdx(null);
                 }}
                 onDragEnd={() => {
                   setSkillDragIdx(null);
                   setSkillDragOverIdx(null);
+                  setArmedSkillDragIdx(null);
                 }}
                 className={`flex items-center gap-1.5 rounded-md transition-colors ${
                   skillDragIdx === idx ? 'opacity-45 bg-sky-50' : ''
                 } ${skillDragOverIdx === idx && skillDragIdx !== idx ? 'border-t-2 border-sky-500 pt-1' : ''}`}
               >
                 <span
-                  className="text-slate-400 hover:text-sky-600 cursor-grab active:cursor-grabbing p-1 shrink-0"
-                  title="拖拽调整技能顺序"
+                  onMouseEnter={() => setArmedSkillDragIdx(idx)}
+                  onMouseLeave={() => {
+                    if (skillDragIdx === null) setArmedSkillDragIdx(null);
+                  }}
+                  onMouseDown={() => setArmedSkillDragIdx(idx)}
+                  onTouchStart={() => setArmedSkillDragIdx(idx)}
+                  className="text-slate-400 hover:text-sky-600 cursor-grab active:cursor-grabbing p-1 shrink-0 select-none"
+                  title="按住此处上下拖拽排序"
                 >
                   <GripVertical className="w-4 h-4" />
                 </span>

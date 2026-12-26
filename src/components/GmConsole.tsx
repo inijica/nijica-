@@ -386,8 +386,8 @@ export function GmConsole({ onNotify, onConfirm }: GmConsoleProps) {
       {
         name,
         passcode,
-        public_status: '已传送至副本初始安全区',
-        inventory: '主神腕表、基础战术匕首、压缩干粮',
+        public_status: '',
+        inventory: '',
         stats: PLAYER_PRESETS[newPreset].stats,
       },
     ]);
@@ -453,8 +453,8 @@ export function GmConsole({ onNotify, onConfirm }: GmConsoleProps) {
                   ? curMap['血统 / 强化']
                   : '人类（0%）'),
             },
-            { k: '支线剧情', v: curMap['支线剧情'] || '无' },
             { k: '奖励点数', v: curMap['奖励点数'] || '1000 点' },
+            { k: '支线剧情', v: curMap['支线剧情'] || '无' },
           ];
           await supabase
             .from('players')

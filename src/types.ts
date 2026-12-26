@@ -75,8 +75,8 @@ export const PLAYER_PRESETS: Record<PlayerPresetKey, { label: string; stats: Sta
       { k: '基因锁', v: '未开启' },
       { k: '传承', v: '无' },
       { k: '血统', v: '人类（0%）' },
-      { k: '支线剧情', v: '无' },
       { k: '奖励点数', v: '1000 点' },
+      { k: '支线剧情', v: '无' },
     ],
   },
   melee: {
@@ -89,8 +89,8 @@ export const PLAYER_PRESETS: Record<PlayerPresetKey, { label: string; stats: Sta
       { k: '基因锁', v: '第一阶' },
       { k: '传承', v: '内力强化' },
       { k: '血统', v: '低级血族（25%）' },
-      { k: '支线剧情', v: 'D级×1' },
       { k: '奖励点数', v: '2500 点' },
+      { k: '支线剧情', v: 'D级×1' },
     ],
   },
   psychic: {
@@ -103,8 +103,8 @@ export const PLAYER_PRESETS: Record<PlayerPresetKey, { label: string; stats: Sta
       { k: '基因锁', v: '第一阶（精神侧）' },
       { k: '传承', v: '精神力控制者' },
       { k: '血统', v: '人类（0%）' },
-      { k: '支线剧情', v: 'C级×1' },
       { k: '奖励点数', v: '2000 点' },
+      { k: '支线剧情', v: 'C级×1' },
     ],
   },
   tech: {
@@ -117,8 +117,8 @@ export const PLAYER_PRESETS: Record<PlayerPresetKey, { label: string; stats: Sta
       { k: '基因锁', v: '未开启' },
       { k: '传承', v: '高斯枪械专精' },
       { k: '血统', v: '义体改造（30%）' },
-      { k: '支线剧情', v: 'D级×2' },
       { k: '奖励点数', v: '1800 点' },
+      { k: '支线剧情', v: 'D级×2' },
     ],
   },
 };
