@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>主神空间 · 轮回者腕表终端</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #eef3f8;
+      --card: #ffffff;
+      --panel: #f6f9fc;
+      --border: #cbd5e1;
+      --accent: #0284c7;
+      --accent-hover: #0369a1;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --cyan-bg: #f0f9ff;
+    }
+    body {
+      font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+      background: var(--bg);
+      background-image: radial-gradient(rgba(2, 132, 199, 0.08) 1px, transparent 1px);
+      background-size: 20px 20px;
+      color: var(--ink);
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    .card {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+    }
+    .hidden { display: none; }
+    .banner {
+      background: linear-gradient(135deg, #0369a1, #0f172a);
+      color: #f8fafc;
+      border: 1.5px solid #38bdf8;
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .banner h2 { margin: 0; font-size: 20px; letter-spacing: 0.5px; }
+    .banner-sub { font-size: 12px; color: #bae6fd; margin-top: 3px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+    .stats-bar { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+    .stat-box {
+      background: var(--cyan-bg);
+      border: 1px solid #bae6fd;
+      border-radius: 6px;
+      padding: 7px 12px;
+      font-size: 14px;
+    }
+    .stat-box span.k { color: var(--muted); margin-right: 4px; }
+    .stat-box strong { color: #0369a1; font-size: 15px; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
+    .badge-secret { background: #f3e8ff; color: #6b21a8; border: 1px solid #d8b4fe; }
+    .badge-pending { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+    .badge-public { background: #dcfce7; color: #166534; }
+    .badge-world { background: #dc2626; color: #fff; }
+    .badge-dice { background: #0284c7; color: #fff; }
+    .log-item { border-bottom: 1px dashed var(--border); padding: 11px 0; }
+    .log-item:last-child { border-bottom: none; }
+    .gm-box {
+      background: var(--panel);
+      border-left: 3px solid var(--accent);
+      padding: 8px 11px;
+      margin-top: 6px;
+      font-size: 14px;
+      white-space: pre-wrap;
+    }
+    .world-box {
+      background: #fef2f2;
+      border: 1px solid #fca5a5;
+      border-left: 4px solid #dc2626;
+      border-radius: 6px;
+      padding: 10px 12px;
+      margin: 6px 0;
+    }
+    .dice-box {
+      background: #f0f9ff;
+      border: 1px solid #7dd3fc;
+      border-left: 4px solid #0284c7;
+      border-radius: 6px;
+      padding: 10px 12px;
+      margin: 6px 0;
+    }
+    input, textarea {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      margin-top: 6px;
+      font-size: 14px;
+      background: #fff;
+      color: var(--ink);
+    }
+    input:focus, textarea:focus { outline: none; border-color: var(--accent); }
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 9px 18px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    button:hover { background: var(--accent-hover); }
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid #7dd3fc;
+      color: #f0f9ff;
+      padding: 6px 12px;
+      font-size: 13px;
+    }
+    .btn-ghost:hover { background: rgba(255, 255, 255, 0.25); }
+    .secret-note {
+      background: #faf5ff;
+      border: 1px solid #d8b4fe;
+      border-left: 4px solid #7e22ce;
+      padding: 10px 12px;
+      border-radius: 6px;
+      margin-top: 10px;
+      white-space: pre-wrap;
+    }
+    .section-title {
+      margin: 0 0 10px 0;
+      padding-bottom: 6px;
+      border-bottom: 2px solid #e2e8f0;
+      color: #0369a1;
+      font-size: 16px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 腕表登录界面 -->
+  <div id="login-view" class="card" style="max-width: 380px; margin: 70px auto; text-align: center;">
+    <div style="font-size: 32px; margin-bottom: 6px;">⌚</div>
+    <h2 style="margin: 0; color: #0369a1;">主神空间 · 轮回者终端</h2>
+    <p style="font-size: 13px; color: var(--muted); margin-top: 6px;">「想明白生命的意义吗？想真正的……活着吗？」</p>
+    <input type="password" id="passcode-input" placeholder="输入轮回者编号 / 暗号（如 1111）" onkeydown="if(event.key==='Enter') login()">
+    <button onclick="login()" style="width: 100%; margin-top: 12px;">YES · 接入副本</button>
+    <p id="login-error" style="color: #dc2626; font-size: 14px; margin-bottom: 0;"></p>
+  </div>
+
+  <!-- 主界面 -->
+  <div id="game-view" class="hidden">
+    <div class="banner">
+      <div>
+        <h2>⌚ 轮回者：<span id="p-name"></span></h2>
+        <div class="banner-sub">主神腕表同步中 · 实时状态与任务频道</div>
+      </div>
+      <button onclick="logout()" class="btn-ghost">断开连接 / 切换</button>
+    </div>
+
+    <div class="card">
+      <h3 class="section-title">📊 个人强化与身体数据</h3>
+      <div id="p-stats" class="stats-bar"></div>
+      <p style="margin: 8px 0;"><strong>📍 当前位置 / 公开状态：</strong><span id="p-status"></span></p>
+      <p style="margin: 8px 0;"><strong>🎒 储物空间 / 装备道具：</strong><span id="p-inv"></span></p>
+      <div class="secret-note"><strong>🔒 隐藏支线 / 私人提示（仅你与主神可见）：</strong><span id="p-secret"></span></div>
+    </div>
+
+    <!-- 行动申报 -->
+    <div class="card">
+      <h3 class="section-title">⚡ 提交本回合行动</h3>
+      <textarea id="action-input" rows="3" placeholder="输入你的行动（如：开启基因锁一阶迎战 / 使用精神力扫描周围 / 暗中触发支线剧情）..."></textarea>
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px; flex-wrap: wrap; gap: 8px;">
+        <label style="cursor: pointer; user-select: none; font-size: 14px;">
+          <input type="checkbox" id="secret-check" style="width: auto; margin-top: 0;"> 🕶️ 暗中行动（背刺 / 隐秘探索，其他轮回者不可见）
+        </label>
+        <button onclick="submitAction()">提交行动</button>
+      </div>
+    </div>
+
+    <!-- 双栏日志 -->
+    <div class="grid">
+      <div class="card">
+        <h3 class="section-title">🌐 副本公共频道与主神通告</h3>
+        <div id="public-logs">同步中...</div>
+      </div>
+      <div class="card">
+        <h3 class="section-title">🔒 我的行动与主神私密提示</h3>
+        <div id="private-logs">同步中...</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://uypuyfhygturmjfaoqqr.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_Pze6WBtqqU9H9Y4ZGQkTdw_9l-EZFqW'; // 若你已改用 eyJ 密钥，请替换这里
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let currentPlayer = null;
+
+    function esc(str) {
+      return String(str ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+
+    // 兼容数组格式（保持GM拖拽顺序）和旧版对象格式
+    function normalizeStats(raw, hpFallback) {
+      if (Array.isArray(raw)) return raw.filter(item => item && item.k);
+      if (raw && typeof raw === 'object') {
+        return Object.entries(raw).map(([k, v]) => ({ k, v }));
+      }
+      return [
+        { k: '生命值', v: (hpFallback ?? 100) + '%' },
+        { k: '体魄', v: '10' },
+        { k: '速度', v: '10' },
+        { k: '基因锁', v: '未开启' },
+        { k: '奖励点数', v: '1000 点' }
+      ];
+    }
+
+    async function login(autoCode) {
+      const code = (autoCode || document.getElementById('passcode-input').value).trim();
+      if (!code) return;
+      const { data, error } = await db.from('players').select('*').eq('passcode', code).single();
+      if (error || !data) {
+        document.getElementById('login-error').innerText = '编号无效，主神空间未检索到该轮回者';
+        localStorage.removeItem('rpg_passcode');
+        return;
+      }
+      localStorage.setItem('rpg_passcode', code);
+      currentPlayer = data;
+      document.getElementById('login-view').classList.add('hidden');
+      document.getElementById('game-view').classList.remove('hidden');
+      renderPlayer();
+      loadLogs();
+      subscribeRealtime();
+    }
+
+    function logout() {
+      localStorage.removeItem('rpg_passcode');
+      location.href = location.pathname;
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const urlCode = new URLSearchParams(location.search).get('code');
+      const savedCode = localStorage.getItem('rpg_passcode');
+      if (urlCode) login(urlCode);
+      else if (savedCode) login(savedCode);
+    });
+
+    function renderPlayer() {
+      document.getElementById('p-name').innerText = currentPlayer.name;
+      document.getElementById('p-status').innerText = currentPlayer.public_status || '主神广场待命';
+      document.getElementById('p-inv').innerText = currentPlayer.inventory || '空';
+      document.getElementById('p-secret').innerText = currentPlayer.secret_note || '暂无隐藏提示';
+
+      const statsList = normalizeStats(currentPlayer.stats, currentPlayer.hp);
+      const statsHtml = statsList.map(({ k, v }) => `
+        <div class="stat-box"><span class="k">${esc(k)}：</span><strong>${esc(v)}</strong></div>
+      `).join('');
+      document.getElementById('p-stats').innerHTML = statsHtml || '<span style="color:#64748b;">暂无数据</span>';
+    }
+
+    async function loadLogs() {
+      const { data: logs } = await db.from('logs').select('*').order('created_at', { ascending: false }).limit(60);
+      if (!logs) return;
+
+      const pubHtml = logs
+        .filter(l => (!l.is_secret_action && l.status === 'pending') || (l.status === 'resolved' && l.is_public_result))
+        .map(l => {
+          if (l.player_name === '【主神公告】' || l.player_name === '【大陆公告】') {
+            return `
+              <div class="log-item">
+                <div class="world-box">
+                  <div><span class="badge badge-world">⚠️ 主神任务 / 副本通告</span></div>
+                  <div style="margin-top:6px; font-weight:bold; white-space:pre-wrap;">${esc(l.gm_result || l.action_text)}</div>
+                </div>
+              </div>
+            `;
+          }
+          if (l.player_name === '【主神骰子】') {
+            return `
+              <div class="log-item">
+                <div class="dice-box">
+                  <div><span class="badge badge-dice">🎲 主神公开掷骰</span></div>
+                  <div style="margin-top:6px; font-weight:bold; color:#0369a1; white-space:pre-wrap;">${esc(l.gm_result || l.action_text)}</div>
+                </div>
+              </div>
+            `;
+          }
+          return `
+            <div class="log-item">
+              <div><strong>${esc(l.player_name)}</strong> ${l.status === 'pending' ? '<span class="badge badge-pending">等待主神判定</span>' : '<span class="badge badge-public">已结算</span>'}</div>
+              ${!l.is_secret_action ? `<div style="margin-top:4px; white-space:pre-wrap;">行动：${esc(l.action_text)}</div>` : `<div style="margin-top:4px; color:#64748b; font-style:italic;">（某名轮回者在暗处采取了行动……）</div>`}
+              ${l.gm_result ? `<div class="gm-box"><strong>🎲 主神判定：</strong>${esc(l.gm_result)}</div>` : ''}
+            </div>
+          `;
+        }).join('');
+
+      const privHtml = logs
+        .filter(l => l.player_name === currentPlayer.name)
+        .map(l => {
+          if (l.action_text === '【主神暗骰反馈】') {
+            return `
+              <div class="log-item">
+                <div class="dice-box">
+                  <div><span class="badge badge-secret">🎲 主神私密掷骰（仅你可见）</span></div>
+                  <div style="margin-top:6px; font-weight:bold; color:#0369a1; white-space:pre-wrap;">${esc(l.gm_result)}</div>
+                </div>
+              </div>
+            `;
+          }
+          return `
+            <div class="log-item">
+              <div>
+                ${l.is_secret_action ? '<span class="badge badge-secret">暗中行动</span>' : '<span class="badge badge-public">公开行动</span>'}
+                ${l.status === 'pending' ? '<span class="badge badge-pending">待判定</span>' : ''}
+              </div>
+              <div style="margin-top:4px; white-space:pre-wrap;">我：${esc(l.action_text)}</div>
+              ${l.gm_result ? `<div class="gm-box"><strong>🎲 腕表反馈${l.is_public_result ? '（已全队公开）' : '（仅你可见）'}：</strong>${esc(l.gm_result)}</div>` : ''}
+            </div>
+          `;
+        }).join('');
+
+      document.getElementById('public-logs').innerHTML = pubHtml || '<p style="color:#64748b;">当前副本暂无公共记录</p>';
+      document.getElementById('private-logs').innerHTML = privHtml || '<p style="color:#64748b;">你尚未提交过行动</p>';
+    }
+
+    async function submitAction() {
+      const text = document.getElementById('action-input').value.trim();
+      if (!text) return alert('请先输入行动内容');
+      const isSecret = document.getElementById('secret-check').checked;
+      await db.from('logs').insert([{
+        player_name: currentPlayer.name,
+        action_text: text,
+        is_secret_action: isSecret
+      }]);
+      document.getElementById('action-input').value = '';
+      document.getElementById('secret-check').checked = false;
+    }
+
+    function subscribeRealtime() {
+      db.channel('player-sync')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'logs' }, () => loadLogs())
+        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'players', filter: `id=eq.${currentPlayer.id}` }, payload => {
+          currentPlayer = payload.new;
+          renderPlayer();
+        })
+        .subscribe();
+    }
+  </script>
+</body>
+</html>

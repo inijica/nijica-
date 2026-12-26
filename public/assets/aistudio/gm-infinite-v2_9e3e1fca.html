@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>主神控制台 - 无限流 GM 后台</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #eef3f8;
+      --card: #ffffff;
+      --panel: #f8fafc;
+      --border: #cbd5e1;
+      --accent: #0284c7;
+      --danger: #dc2626;
+      --text: #0f172a;
+      --muted: #64748b;
+    }
+    body {
+      font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+      background: var(--bg);
+      background-image: radial-gradient(rgba(2, 132, 199, 0.08) 1px, transparent 1px);
+      background-size: 20px 20px;
+      color: var(--text);
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    .card {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+    }
+    .hidden { display: none; }
+    .header-bar {
+      background: linear-gradient(135deg, #ffffff, #e0f2fe);
+      border: 2px solid #7dd3fc;
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin-bottom: 16px;
+    }
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .dice-panel {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed #93c5fd;
+    }
+    .dice-panel select, .dice-panel input[type="text"] {
+      width: auto;
+      margin: 0;
+      padding: 6px 8px;
+      font-size: 13px;
+    }
+    .badge-secret { background: #f3e8ff; color: #6b21a8; border: 1px solid #d8b4fe; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
+    .badge-public { background: #dcfce7; color: #166534; border: 1px solid #86efac; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
+    input, textarea, select {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text);
+      margin-top: 4px;
+      margin-bottom: 8px;
+      font-size: 14px;
+    }
+    input:focus, textarea:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 13px;
+    }
+    button:hover { opacity: 0.9; }
+    .btn-red-solid { background: var(--danger); color: #fff; }
+    .btn-green { background: #059669; }
+    .btn-red { background: #dc2626; padding: 4px 9px; }
+    .btn-gray { background: #64748b; color: #fff; }
+    .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
+    .btn-outline:hover { background: var(--panel); }
+    .tools-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 780px) { .tools-grid { grid-template-columns: 1fr; } }
+    .inline-form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .inline-form input, .inline-form select { margin: 0; flex: 1; min-width: 110px; }
+    .player-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 14px; }
+    .player-card {
+      background: var(--panel);
+      padding: 14px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+    }
+    .stat-item {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 6px;
+      padding: 3px 4px;
+      border-radius: 6px;
+      transition: background 0.15s;
+    }
+    .stat-item.dragging {
+      opacity: 0.45;
+      background: #e0f2fe;
+      border: 1px dashed #0284c7;
+    }
+    .stat-item.drag-over {
+      border-top: 2px solid #0284c7;
+    }
+    .drag-handle {
+      cursor: grab;
+      color: #94a3b8;
+      font-size: 16px;
+      padding: 0 4px;
+      user-select: none;
+      line-height: 1;
+    }
+    .drag-handle:active { cursor: grabbing; color: #0284c7; }
+    .stat-item input { margin: 0; padding: 6px 8px; }
+    .stat-key { width: 40%; color: #0369a1; font-weight: bold; }
+    .stat-val { flex: 1; }
+    .action-box {
+      background: #f8fafc;
+      padding: 12px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+    }
+    .sub-label { font-size: 12px; color: var(--muted); display: block; margin-top: 6px; font-weight: bold; }
+    .dice-res {
+      background: #fff;
+      border: 1.5px solid var(--accent);
+      color: #0369a1;
+      padding: 5px 12px;
+      border-radius: 6px;
+      font-weight: bold;
+      min-width: 130px;
+      text-align: center;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 登录框 -->
+  <div id="gm-login" class="card" style="max-width: 340px; margin: 80px auto; text-align: center;">
+    <div style="font-size: 32px; margin-bottom: 6px;">🌐</div>
+    <h2 style="margin: 0; color: #0369a1;">主神空间 · 核心控制台</h2>
+    <p style="font-size: 13px; color: var(--muted);">主神 / GM 专属后台</p>
+    <input type="password" id="gm-pwd" placeholder="默认密码：gm888" onkeydown="if(event.key==='Enter') checkGm()">
+    <button onclick="checkGm()" style="width: 100%; margin-top: 8px;">接入主神权限</button>
+  </div>
+
+  <!-- 主界面 -->
+  <div id="gm-main" class="hidden">
+    <div class="header-bar">
+      <div class="header-top">
+        <div>
+          <h1 style="margin: 0; font-size: 21px; color: #0369a1;">🌐 主神空间 · 无限流 GM 控制台</h1>
+          <div style="font-size: 12px; color: var(--muted); margin-top: 3px;">支持上下拖拽排序属性栏 · 支持公开/私密播报骰子结果</div>
+        </div>
+        <button onclick="logoutGm()" class="btn-gray" style="padding: 7px 14px;">退出登录</button>
+      </div>
+
+      <!-- 骰子与实时反馈栏 -->
+      <div class="dice-panel">
+        <button class="btn-outline" onclick="rollDice(100)">🎲 1D100</button>
+        <button class="btn-outline" onclick="rollDice(20)">🎲 1D20</button>
+        <button class="btn-outline" onclick="rollDice(6)">🎲 1D6</button>
+        <span id="dice-output" class="dice-res">骰子待命</span>
+        <input type="text" id="dice-reason" placeholder="备注（如：侦查检定 / 闪避判定，可选）" style="min-width: 200px;">
+        <select id="dice-target">
+          <option value="ALL">📢 播报给：全员公开</option>
+        </select>
+        <button class="btn-green" onclick="sendDiceResult()">发送骰子结果</button>
+        <label style="font-size: 12px; color: var(--muted); cursor: pointer; user-select: none;">
+          <input type="checkbox" id="dice-auto-send" style="width: auto; margin: 0;"> 掷骰后自动发送
+        </label>
+      </div>
+    </div>
+
+    <!-- 待判定队列 -->
+    <div class="card">
+      <h2 style="margin-top: 0; color: #0369a1; font-size: 18px;">⏳ 待判定的轮回者行动</h2>
+      <div id="pending-list">同步中...</div>
+    </div>
+
+    <!-- 主神任务广播 + 批量加属性 -->
+    <div class="tools-grid">
+      <div class="card">
+        <h3 style="margin-top: 0; color: #dc2626; font-size: 16px;">⚠️ 发布主神任务 / 副本通告</h3>
+        <div class="inline-form">
+          <input type="text" id="world-news" placeholder="如：主线任务发布！存活 72 小时，失败抹杀！">
+          <button onclick="publishWorldEvent()" class="btn-red-solid" style="white-space: nowrap;">全队广播</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top: 0; color: #0369a1; font-size: 16px;">✨ 给全体轮回者批量追加属性</h3>
+        <div class="inline-form">
+          <input type="text" id="batch-stat-key" placeholder="属性名（如：污染度 / 恐怖片倒计时）">
+          <input type="text" id="batch-stat-val" placeholder="初始值（如：0%）" style="max-width: 110px;">
+          <button onclick="batchAddStat()" style="white-space: nowrap;">全体添加</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 新建轮回者 -->
+    <div class="card">
+      <h3 style="margin-top: 0; color: #059669; font-size: 16px;">➕ 招募新轮回者（自动填入无限流全套属性）</h3>
+      <div class="inline-form">
+        <input type="text" id="new-p-name" placeholder="轮回者代号 / 姓名">
+        <input type="text" id="new-p-code" placeholder="专属编号（如：3333）" style="max-width: 140px;">
+        <select id="new-p-preset" style="max-width: 240px;">
+          <option value="rookie">新人轮回者（普通人类）</option>
+          <option value="melee">资深近战强化（一阶基因锁）</option>
+          <option value="psychic">精神力控制者（扫描/念动力）</option>
+          <option value="tech">科技/枪械专家（机械改造）</option>
+        </select>
+        <button onclick="createPlayer()" class="btn-green" style="white-space: nowrap;">加入小队</button>
+      </div>
+    </div>
+
+    <!-- 轮回者卡片列表 -->
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+        <h2 style="margin: 0; color: #0369a1; font-size: 18px;">👥 轮回小队与动态属性面板</h2>
+        <button onclick="upgradeAllToInfinite()" class="btn-red-solid">⚡ 一键将现有角色切换为无限流全套属性</button>
+      </div>
+      <div id="players-list" class="player-grid">同步中...</div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://uypuyfhygturmjfaoqqr.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_Pze6WBtqqU9H9Y4ZGQkTdw_9l-EZFqW'; // 若你已改用 eyJ 密钥，请替换这里
+    const GM_PASSWORD = 'gm888';
+
+    const PRESETS = {
+      rookie: [
+        { k: '生命值', v: '100%' },
+        { k: '体魄', v: '10' },
+        { k: '速度', v: '10' },
+        { k: '精神力', v: '10' },
+        { k: '基因锁', v: '未开启' },
+        { k: '血统 / 强化', v: '普通人类' },
+        { k: '奖励点数', v: '1000 点' },
+        { k: '支线剧情', v: '无' }
+      ],
+      melee: [
+        { k: '生命值', v: '100%' },
+        { k: '体魄', v: '35' },
+        { k: '速度', v: '28' },
+        { k: '精神力', v: '15' },
+        { k: '基因锁', v: '第一阶' },
+        { k: '血统 / 强化', v: '低级血族 / 内力强化' },
+        { k: '奖励点数', v: '2500 点' },
+        { k: '支线剧情', v: 'D级×1' }
+      ],
+      psychic: [
+        { k: '生命值', v: '100%' },
+        { k: '体魄', v: '12' },
+        { k: '速度', v: '15' },
+        { k: '精神力', v: '45' },
+        { k: '基因锁', v: '第一阶（精神侧）' },
+        { k: '血统 / 强化', v: '精神力控制者（扫描/心灵锁链）' },
+        { k: '奖励点数', v: '2000 点' },
+        { k: '支线剧情', v: 'C级×1' }
+      ],
+      tech: [
+        { k: '生命值', v: '100%' },
+        { k: '体魄', v: '18' },
+        { k: '速度', v: '22' },
+        { k: '精神力', v: '20' },
+        { k: '基因锁', v: '未开启' },
+        { k: '血统 / 强化', v: '义体改造 / 高斯枪械专精' },
+        { k: '奖励点数', v: '1800 点' },
+        { k: '支线剧情', v: 'D级×2' }
+      ]
+    };
+
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    let playersCache = [];
+    let lastDiceText = '';
+    let draggedRow = null;
+
+    function esc(str) {
+      return String(str ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+
+    function normalizeStats(raw, hpFallback) {
+      if (Array.isArray(raw)) return raw.filter(item => item && item.k);
+      if (raw && typeof raw === 'object') {
+        return Object.entries(raw).map(([k, v]) => ({ k, v }));
+      }
+      return PRESETS.rookie.map(x => ({ ...x }));
+    }
+
+    function rollDice(sides) {
+      const val = Math.floor(Math.random() * sides) + 1;
+      let tag = '';
+      if (sides === 100 && val <= 5) tag = ' ✨大成功';
+      else if (sides === 100 && val >= 96) tag = ' 💀大失败';
+      lastDiceText = `1D${sides} = ${val}${tag}`;
+      document.getElementById('dice-output').innerText = lastDiceText;
+
+      if (document.getElementById('dice-auto-send').checked) {
+        sendDiceResult(true);
+      }
+    }
+
+    async function sendDiceResult(isAuto = false) {
+      if (!lastDiceText) return alert('请先点击左侧按钮掷骰子');
+      const reason = document.getElementById('dice-reason').value.trim();
+      const target = document.getElementById('dice-target').value;
+      const content = reason ? `【${reason}】 ${lastDiceText}` : lastDiceText;
+
+      if (target === 'ALL') {
+        await db.from('logs').insert([{
+          player_name: '【主神骰子】',
+          action_text: content,
+          gm_result: content,
+          is_secret_action: false,
+          is_public_result: true,
+          status: 'resolved'
+        }]);
+        if (!isAuto) alert('骰子结果已公开播报给全队！');
+      } else {
+        await db.from('logs').insert([{
+          player_name: target,
+          action_text: '【主神暗骰反馈】',
+          gm_result: content,
+          is_secret_action: true,
+          is_public_result: false,
+          status: 'resolved'
+        }]);
+        if (!isAuto) alert(`骰子结果已私密发送给「${target}」！`);
+      }
+    }
+
+    function enterGm() {
+      document.getElementById('gm-login').classList.add('hidden');
+      document.getElementById('gm-main').classList.remove('hidden');
+      loadAll();
+      db.channel('gm-sync')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'logs' }, () => loadPending())
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'players' }, () => loadPlayers())
+        .subscribe();
+    }
+
+    function checkGm() {
+      if (document.getElementById('gm-pwd').value === GM_PASSWORD) {
+        localStorage.setItem('rpg_gm_auth', GM_PASSWORD);
+        enterGm();
+      } else {
+        alert('主神权限密码错误');
+      }
+    }
+
+    function logoutGm() {
+      localStorage.removeItem('rpg_gm_auth');
+      location.reload();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (localStorage.getItem('rpg_gm_auth') === GM_PASSWORD) enterGm();
+    });
+
+    function loadAll() { loadPending(); loadPlayers(); }
+
+    async function loadPending() {
+      const { data: logs } = await db.from('logs').select('*').eq('status', 'pending').order('created_at', { ascending: true });
+      const html = (logs || []).map(l => `
+        <div class="action-box">
+          <div>
+            <strong>${esc(l.player_name)}</strong>
+            ${l.is_secret_action ? '<span class="badge-secret">暗中行动</span>' : '<span class="badge-public">公开行动</span>'}
+          </div>
+          <p style="margin: 8px 0; white-space: pre-wrap;">申报行动：${esc(l.action_text)}</p>
+          <textarea id="res-${l.id}" rows="2" placeholder="输入主神判定结果（如：触发D级支线剧情，奖励1000点 / 受到轻伤生命值-15%）..."></textarea>
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <label style="cursor:pointer;"><input type="checkbox" id="pub-${l.id}" ${l.is_secret_action ? '' : 'checked'} style="width: auto; margin: 0;"> 判定结果公开至副本频道</label>
+            <button onclick="resolveLog(${l.id})">确认结算</button>
+          </div>
+        </div>
+      `).join('');
+      document.getElementById('pending-list').innerHTML = html || '<p style="color:#64748b;">目前没有待判定的轮回者行动~</p>';
+    }
+
+    async function resolveLog(id) {
+      const result = document.getElementById(`res-${id}`).value.trim();
+      if (!result) return alert('请先填写判定结果');
+      const isPublic = document.getElementById(`pub-${id}`).checked;
+      await db.from('logs').update({ gm_result: result, is_public_result: isPublic, status: 'resolved' }).eq('id', id);
+      loadPending();
+    }
+
+    async function publishWorldEvent() {
+      const text = document.getElementById('world-news').value.trim();
+      if (!text) return alert('请输入通告内容');
+      await db.from('logs').insert([{
+        player_name: '【主神公告】',
+        action_text: text,
+        gm_result: text,
+        is_secret_action: false,
+        is_public_result: true,
+        status: 'resolved'
+      }]);
+      document.getElementById('world-news').value = '';
+      alert('主神通告已实时广播给所有轮回者！');
+    }
+
+    async function upgradeAllToInfinite() {
+      if (!playersCache.length) return alert('目前还没有轮回者');
+      if (!confirm('将把所有现有角色的属性切换为无限流标准面板（保留已有的生命值/体魄/速度），确认执行吗？')) return;
+      for (const p of playersCache) {
+        const curList = normalizeStats(p.stats, p.hp);
+        const curMap = Object.fromEntries(curList.map(x => [x.k, x.v]));
+        const nextStats = [
+          { k: '生命值', v: curMap['生命值'] || ((p.hp ?? 100) + '%') },
+          { k: '体魄', v: curMap['体魄'] || '10' },
+          { k: '速度', v: curMap['速度'] || '10' },
+          { k: '精神力', v: curMap['精神力'] || '10' },
+          { k: '基因锁', v: curMap['基因锁'] || '未开启' },
+          { k: '血统 / 强化', v: curMap['血统 / 强化'] || '普通人类' },
+          { k: '奖励点数', v: curMap['奖励点数'] || '1000 点' },
+          { k: '支线剧情', v: curMap['支线剧情'] || '无' }
+        ];
+        await db.from('players').update({ stats: nextStats }).eq('id', p.id);
+      }
+      loadPlayers();
+      alert('已全部切换为无限流属性面板，并实时同步给玩家！');
+    }
+
+    function updateDiceTargets() {
+      const sel = document.getElementById('dice-target');
+      const prev = sel.value;
+      sel.innerHTML = '<option value="ALL">📢 播报给：全员公开</option>' +
+        playersCache.map(p => `<option value="${esc(p.name)}">🔒 仅发送给：${esc(p.name)}</option>`).join('');
+      if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+    }
+
+    function buildStatRowHtml(k = '', v = '') {
+      return `
+        <div class="stat-item" draggable="true">
+          <span class="drag-handle" title="按住上下拖动排序">☰</span>
+          <input type="text" class="stat-key" value="${esc(k)}" placeholder="属性名">
+          <input type="text" class="stat-val" value="${esc(v)}" placeholder="数值">
+          <button class="btn-red" title="删除此属性" onclick="this.parentElement.remove()">×</button>
+        </div>
+      `;
+    }
+
+    function bindDragEvents(container) {
+      container.querySelectorAll('.stat-item').forEach(attachRowDrag);
+    }
+
+    function attachRowDrag(row) {
+      row.addEventListener('dragstart', e => {
+        draggedRow = row;
+        row.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
+      });
+      row.addEventListener('dragend', () => {
+        row.classList.remove('dragging');
+        document.querySelectorAll('.stat-item.drag-over').forEach(el => el.classList.remove('drag-over'));
+        draggedRow = null;
+      });
+      row.addEventListener('dragover', e => {
+        e.preventDefault();
+        if (!draggedRow || draggedRow === row || draggedRow.parentElement !== row.parentElement) return;
+        row.classList.add('drag-over');
+      });
+      row.addEventListener('dragleave', () => {
+        row.classList.remove('drag-over');
+      });
+      row.addEventListener('drop', e => {
+        e.preventDefault();
+        row.classList.remove('drag-over');
+        if (!draggedRow || draggedRow === row || draggedRow.parentElement !== row.parentElement) return;
+        const rect = row.getBoundingClientRect();
+        const insertAfter = (e.clientY - rect.top) > (rect.height / 2);
+        if (insertAfter) row.after(draggedRow);
+        else row.before(draggedRow);
+      });
+    }
+
+    async function loadPlayers() {
+      const { data: players } = await db.from('players').select('*').order('id');
+      playersCache = players || [];
+      updateDiceTargets();
+
+      const html = playersCache.map(p => {
+        const statsList = normalizeStats(p.stats, p.hp);
+        const statsRows = statsList.map(({ k, v }) => buildStatRowHtml(k, v)).join('');
+
+        return `
+          <div class="player-card" id="card-${p.id}">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <h3 style="margin:0; color:#0369a1;">${esc(p.name)} <small style="color:#64748b; font-weight:normal;">(编号: ${esc(p.passcode)})</small></h3>
+              <div>
+                <button class="btn-outline" style="padding:4px 8px; font-size:12px;" onclick="copyLink('${esc(p.passcode)}')">复制链接</button>
+                <button class="btn-red" style="font-size:12px;" onclick="deletePlayer(${p.id}, '${esc(p.name)}')">抹杀</button>
+              </div>
+            </div>
+
+            <span class="sub-label">📊 轮回者属性（按住左侧 ☰ 可上下拖拽排序，保存后同步玩家端）：</span>
+            <div id="stats-box-${p.id}" style="margin-top:4px;">${statsRows}</div>
+            <button class="btn-outline" style="width:100%; padding:5px; font-size:12px; margin-bottom:8px;" onclick="addStatRow(${p.id})">+ 为此轮回者新增一行属性</button>
+
+            <span class="sub-label">📍 当前位置 / 公开状态：</span>
+            <input type="text" id="st-${p.id}" value="${esc(p.public_status)}">
+
+            <span class="sub-label">🎒 储物空间 / 装备道具：</span>
+            <input type="text" id="inv-${p.id}" value="${esc(p.inventory)}">
+
+            <span class="sub-label">🔒 隐藏支线 / 私人提示（仅该玩家和GM可见）：</span>
+            <input type="text" id="sec-${p.id}" value="${esc(p.secret_note)}">
+
+            <button onclick="savePlayer(${p.id})" class="btn-green" style="width: 100%; margin-top: 4px;">💾 保存顺序与修改并同步</button>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('players-list').innerHTML = html || '<p style="color:#64748b;">小队暂无成员，请在上方招募。</p>';
+      playersCache.forEach(p => {
+        const box = document.getElementById(`stats-box-${p.id}`);
+        if (box) bindDragEvents(box);
+      });
+    }
+
+    function addStatRow(id) {
+      const box = document.getElementById(`stats-box-${id}`);
+      const temp = document.createElement('div');
+      temp.innerHTML = buildStatRowHtml('', '');
+      const row = temp.firstElementChild;
+      attachRowDrag(row);
+      box.appendChild(row);
+    }
+
+    async function savePlayer(id) {
+      const rows = document.querySelectorAll(`#stats-box-${id} .stat-item`);
+      const newStats = [];
+      rows.forEach(r => {
+        const k = r.querySelector('.stat-key').value.trim();
+        const v = r.querySelector('.stat-val').value.trim();
+        if (k) newStats.push({ k, v });
+      });
+
+      const { error } = await db.from('players').update({
+        stats: newStats,
+        public_status: document.getElementById(`st-${id}`).value,
+        inventory: document.getElementById(`inv-${id}`).value,
+        secret_note: document.getElementById(`sec-${id}`).value
+      }).eq('id', id);
+
+      if (error) alert('保存失败：' + error.message);
+      else alert('已保存顺序与属性，并实时同步给轮回者！');
+    }
+
+    async function createPlayer() {
+      const name = document.getElementById('new-p-name').value.trim();
+      const passcode = document.getElementById('new-p-code').value.trim();
+      const presetKey = document.getElementById('new-p-preset').value;
+      if (!name || !passcode) return alert('请填写轮回者姓名和专属编号');
+      const { error } = await db.from('players').insert([{
+        name,
+        passcode,
+        public_status: '已传送至副本初始安全区',
+        inventory: '主神腕表、基础战术匕首、压缩干粮',
+        stats: PRESETS[presetKey] || PRESETS.rookie
+      }]);
+      if (error) return alert('招募失败（可能是姓名或编号重复）：' + error.message);
+      document.getElementById('new-p-name').value = '';
+      document.getElementById('new-p-code').value = '';
+      loadPlayers();
+    }
+
+    async function deletePlayer(id, name) {
+      if (!confirm(`确定要抹杀轮回者「${name}」吗？`)) return;
+      await db.from('players').delete().eq('id', id);
+      loadPlayers();
+    }
+
+    async function batchAddStat() {
+      const key = document.getElementById('batch-stat-key').value.trim();
+      const val = document.getElementById('batch-stat-val').value.trim();
+      if (!key) return alert('请填写属性名');
+      for (const p of playersCache) {
+        const list = normalizeStats(p.stats, p.hp);
+        const existing = list.find(x => x.k === key);
+        if (existing) existing.v = val;
+        else list.push({ k: key, v: val });
+        await db.from('players').update({ stats: list }).eq('id', p.id);
+      }
+      document.getElementById('batch-stat-key').value = '';
+      document.getElementById('batch-stat-val').value = '';
+      loadPlayers();
+      alert(`已为全体轮回者追加属性「${key}」！`);
+    }
+
+    function copyLink(code) {
+      const base = location.href.replace(/gm[^\/]*\.html.*$/i, '');
+      const url = `${base}index.html?code=${encodeURIComponent(code)}`;
+      navigator.clipboard.writeText(url).then(() => alert('专属免密链接已复制：\n' + url))
+        .catch(() => prompt('请手动复制此专属链接：', url));
+    }
+  </script>
+</body>
+</html>

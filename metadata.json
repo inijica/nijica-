@@ -1,0 +1,6 @@
+{
+  "name": "主神空间 · 无限流跑团终端",
+  "description": "无限流跑团双端实时同步终端，支持主神 GM 控制台（剧本与任务管理、公共频道清理、骰子播报、轮回者属性管理）与轮回者腕表终端。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
