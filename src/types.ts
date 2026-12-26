@@ -3,6 +3,11 @@ export interface StatItem {
   v: string;
 }
 
+export interface SkillItem {
+  name: string;
+  level: string;
+}
+
 export interface Player {
   id: number;
   name: string;
@@ -68,9 +73,10 @@ export const PLAYER_PRESETS: Record<PlayerPresetKey, { label: string; stats: Sta
       { k: '速度', v: '10' },
       { k: '精神力', v: '10' },
       { k: '基因锁', v: '未开启' },
-      { k: '血统 / 强化', v: '普通人类' },
-      { k: '奖励点数', v: '1000 点' },
+      { k: '传承', v: '无' },
+      { k: '血统', v: '人类（0%）' },
       { k: '支线剧情', v: '无' },
+      { k: '奖励点数', v: '1000 点' },
     ],
   },
   melee: {
@@ -81,9 +87,10 @@ export const PLAYER_PRESETS: Record<PlayerPresetKey, { label: string; stats: Sta
       { k: '速度', v: '28' },
       { k: '精神力', v: '15' },
       { k: '基因锁', v: '第一阶' },
-      { k: '血统 / 强化', v: '低级血族 / 内力强化' },
-      { k: '奖励点数', v: '2500 点' },
+      { k: '传承', v: '内力强化' },
+      { k: '血统', v: '低级血族（25%）' },
       { k: '支线剧情', v: 'D级×1' },
+      { k: '奖励点数', v: '2500 点' },
     ],
   },
   psychic: {
@@ -94,9 +101,10 @@ export const PLAYER_PRESETS: Record<PlayerPresetKey, { label: string; stats: Sta
       { k: '速度', v: '15' },
       { k: '精神力', v: '45' },
       { k: '基因锁', v: '第一阶（精神侧）' },
-      { k: '血统 / 强化', v: '精神力控制者（扫描/心灵锁链）' },
-      { k: '奖励点数', v: '2000 点' },
+      { k: '传承', v: '精神力控制者' },
+      { k: '血统', v: '人类（0%）' },
       { k: '支线剧情', v: 'C级×1' },
+      { k: '奖励点数', v: '2000 点' },
     ],
   },
   tech: {
@@ -107,9 +115,10 @@ export const PLAYER_PRESETS: Record<PlayerPresetKey, { label: string; stats: Sta
       { k: '速度', v: '22' },
       { k: '精神力', v: '20' },
       { k: '基因锁', v: '未开启' },
-      { k: '血统 / 强化', v: '义体改造 / 高斯枪械专精' },
-      { k: '奖励点数', v: '1800 点' },
+      { k: '传承', v: '高斯枪械专精' },
+      { k: '血统', v: '义体改造（30%）' },
       { k: '支线剧情', v: 'D级×2' },
+      { k: '奖励点数', v: '1800 点' },
     ],
   },
 };

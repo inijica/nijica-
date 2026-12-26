@@ -37,7 +37,9 @@ import {
   filterPublicLogs,
   formatTime,
   hideSinglePublicLog,
+  normalizeSkills,
   normalizeStats,
+  packStatsAndSkills,
   supabase,
 } from '../lib/supabase';
 import { ConfirmDialogConfig } from './UiFeedback';
@@ -357,10 +359,14 @@ export function GmConsole({ onNotify, onConfirm }: GmConsoleProps) {
     }
     for (const p of players) {
       const list = normalizeStats(p.stats, p.hp);
+      const existingSkills = normalizeSkills(p.stats);
       const existing = list.find((x) => x.k === key);
       if (existing) existing.v = val;
       else list.push({ k: key, v: val });
-      await supabase.from('players').update({ stats: list }).eq('id', p.id);
+      await supabase
+        .from('players')
+        .update({ stats: packStatsAndSkills(list, existingSkills) })
+        .eq('id', p.id);
     }
     setBatchKey('');
     setBatchVal('');
@@ -430,6 +436,7 @@ export function GmConsole({ onNotify, onConfirm }: GmConsoleProps) {
       onConfirm: async () => {
         for (const p of players) {
           const curList = normalizeStats(p.stats, p.hp);
+          const existingSkills = normalizeSkills(p.stats);
           const curMap = Object.fromEntries(curList.map((x) => [x.k, x.v]));
           const nextStats = [
             { k: '生命值', v: curMap['生命值'] || `${p.hp ?? 100}%` },
@@ -437,13 +444,21 @@ export function GmConsole({ onNotify, onConfirm }: GmConsoleProps) {
             { k: '速度', v: curMap['速度'] || '10' },
             { k: '精神力', v: curMap['精神力'] || '10' },
             { k: '基因锁', v: curMap['基因锁'] || '未开启' },
-            { k: '血统 / 强化', v: curMap['血统 / 强化'] || '普通人类' },
-            { k: '奖励点数', v: curMap['奖励点数'] || '1000 点' },
+            { k: '传承', v: curMap['传承'] || '无' },
+            {
+              k: '血统',
+              v:
+                curMap['血统'] ||
+                (curMap['血统 / 强化'] && curMap['血统 / 强化'] !== '普通人类'
+                  ? curMap['血统 / 强化']
+                  : '人类（0%）'),
+            },
             { k: '支线剧情', v: curMap['支线剧情'] || '无' },
+            { k: '奖励点数', v: curMap['奖励点数'] || '1000 点' },
           ];
           await supabase
             .from('players')
-            .update({ stats: nextStats })
+            .update({ stats: packStatsAndSkills(nextStats, existingSkills) })
             .eq('id', p.id);
         }
         onNotify('success', '已全部切换为无限流属性面板并实时同步');

@@ -1,7 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { Copy, GripVertical, Plus, Save, Trash2, X } from 'lucide-react';
-import { Player, StatItem } from '../types';
-import { normalizeStats, supabase } from '../lib/supabase';
+import { Player, SkillItem, StatItem } from '../types';
+import {
+  normalizeSkills,
+  normalizeStats,
+  packStatsAndSkills,
+  supabase,
+} from '../lib/supabase';
 
 interface GmPlayerCardProps {
   player: Player;
@@ -21,6 +26,9 @@ export function GmPlayerCard({
   const [stats, setStats] = useState<StatItem[]>(() =>
     normalizeStats(player.stats, player.hp)
   );
+  const [skills, setSkills] = useState<SkillItem[]>(() =>
+    normalizeSkills(player.stats)
+  );
   const [publicStatus, setPublicStatus] = useState(player.public_status || '');
   const [inventory, setInventory] = useState(player.inventory || '');
   const [secretNote, setSecretNote] = useState(player.secret_note || '');
@@ -29,10 +37,13 @@ export function GmPlayerCard({
 
   const [dragIdx, setDragIdx] = useState<number | null>(null);
   const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
+  const [skillDragIdx, setSkillDragIdx] = useState<number | null>(null);
+  const [skillDragOverIdx, setSkillDragOverIdx] = useState<number | null>(null);
 
   useEffect(() => {
     if (dirty) return;
     setStats(normalizeStats(player.stats, player.hp));
+    setSkills(normalizeSkills(player.stats));
     setPublicStatus(player.public_status || '');
     setInventory(player.inventory || '');
     setSecretNote(player.secret_note || '');
@@ -72,17 +83,53 @@ export function GmPlayerCard({
     setDragOverIdx(null);
   };
 
+  const handleSkillChange = (
+    idx: number,
+    field: 'name' | 'level',
+    val: string
+  ) => {
+    setDirty(true);
+    setSkills((prev) =>
+      prev.map((item, i) => (i === idx ? { ...item, [field]: val } : item))
+    );
+  };
+
+  const handleAddSkill = () => {
+    setDirty(true);
+    setSkills((prev) => [...prev, { name: '', level: 'Lv.1' }]);
+  };
+
+  const handleRemoveSkill = (idx: number) => {
+    setDirty(true);
+    setSkills((prev) => prev.filter((_, i) => i !== idx));
+  };
+
+  const handleSkillDrop = (targetIdx: number) => {
+    if (skillDragIdx === null || skillDragIdx === targetIdx) {
+      setSkillDragIdx(null);
+      setSkillDragOverIdx(null);
+      return;
+    }
+    setDirty(true);
+    setSkills((prev) => {
+      const next = [...prev];
+      const [moved] = next.splice(skillDragIdx, 1);
+      next.splice(targetIdx, 0, moved);
+      return next;
+    });
+    setSkillDragIdx(null);
+    setSkillDragOverIdx(null);
+  };
+
   const handleSave = async () => {
     setSaving(true);
     try {
-      const cleanedStats = stats
-        .map((s) => ({ k: s.k.trim(), v: s.v.trim() }))
-        .filter((s) => s.k.length > 0);
+      const packedStats = packStatsAndSkills(stats, skills);
 
       const { error } = await supabase
         .from('players')
         .update({
-          stats: cleanedStats,
+          stats: packedStats,
           public_status: publicStatus,
           inventory,
           secret_note: secretNote,
@@ -95,7 +142,7 @@ export function GmPlayerCard({
       }
 
       setDirty(false);
-      onNotify('success', `已保存「${player.name}」属性顺序与状态并同步给玩家`);
+      onNotify('success', `已保存「${player.name}」属性、技能与状态并同步给玩家`);
       onUpdated();
     } finally {
       setSaving(false);
@@ -201,6 +248,86 @@ export function GmPlayerCard({
         >
           <Plus className="w-3.5 h-3.5" />
           新增一行属性
+        </button>
+      </div>
+
+      {/* Skills Panel */}
+      <div className="mt-4 pt-3.5 border-t border-slate-100">
+        <div className="flex items-center justify-between mb-2">
+          <span className="text-xs font-medium text-slate-500">
+            技能栏（技能名称与等级）
+          </span>
+          <span className="text-xs text-slate-400 tabular-nums">
+            {skills.length} 项
+          </span>
+        </div>
+
+        {skills.length > 0 && (
+          <div className="space-y-1.5">
+            {skills.map((skill, idx) => (
+              <div
+                key={idx}
+                draggable
+                onDragStart={() => setSkillDragIdx(idx)}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  if (skillDragOverIdx !== idx) setSkillDragOverIdx(idx);
+                }}
+                onDragLeave={() => {
+                  if (skillDragOverIdx === idx) setSkillDragOverIdx(null);
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  handleSkillDrop(idx);
+                }}
+                onDragEnd={() => {
+                  setSkillDragIdx(null);
+                  setSkillDragOverIdx(null);
+                }}
+                className={`flex items-center gap-1.5 rounded-md transition-colors ${
+                  skillDragIdx === idx ? 'opacity-45 bg-sky-50' : ''
+                } ${skillDragOverIdx === idx && skillDragIdx !== idx ? 'border-t-2 border-sky-500 pt-1' : ''}`}
+              >
+                <span
+                  className="text-slate-400 hover:text-sky-600 cursor-grab active:cursor-grabbing p-1 shrink-0"
+                  title="拖拽调整技能顺序"
+                >
+                  <GripVertical className="w-4 h-4" />
+                </span>
+                <input
+                  type="text"
+                  value={skill.name}
+                  onChange={(e) => handleSkillChange(idx, 'name', e.target.value)}
+                  placeholder="技能名称（如：精神力扫描）"
+                  className="flex-1 min-w-0 px-2.5 py-1.5 text-xs font-medium text-slate-900 bg-white border border-slate-200 rounded-md focus:outline-none focus:border-sky-600"
+                />
+                <input
+                  type="text"
+                  value={skill.level}
+                  onChange={(e) => handleSkillChange(idx, 'level', e.target.value)}
+                  placeholder="等级（如：Lv.1）"
+                  className="w-24 sm:w-28 px-2.5 py-1.5 text-xs font-mono text-sky-900 bg-sky-50/50 border border-sky-200/80 rounded-md tabular-nums focus:bg-white focus:outline-none focus:border-sky-600"
+                />
+                <button
+                  type="button"
+                  onClick={() => handleRemoveSkill(idx)}
+                  title="删除此技能"
+                  className="p-1.5 text-slate-400 hover:text-red-600 rounded-md cursor-pointer shrink-0"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <button
+          type="button"
+          onClick={handleAddSkill}
+          className="mt-2 w-full inline-flex items-center justify-center gap-1 py-1.5 text-xs font-medium text-sky-700 bg-sky-50/70 hover:bg-sky-50 border border-sky-200/80 rounded-md transition-colors cursor-pointer"
+        >
+          <Plus className="w-3.5 h-3.5" />
+          新增技能
         </button>
       </div>
 

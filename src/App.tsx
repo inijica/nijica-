@@ -59,10 +59,10 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#f4f7fa] text-slate-900">
+    <div className="min-h-screen flex flex-col bg-[#f4f7fa] text-slate-900 overflow-x-hidden">
       {/* 3-Zone Top Bar */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-8">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-3 sm:gap-8">
           {/* Zone 1: Single-line Wordmark */}
           <a
             href={window.location.pathname}
@@ -70,14 +70,14 @@ export default function App() {
               e.preventDefault();
               switchMode('player');
             }}
-            className="text-base font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0"
+            className="text-sm sm:text-base font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0"
           >
             主神空间
           </a>
 
           {/* Zone 2: Clean Single-Line Text Navigation */}
           <nav
-            className="flex items-center gap-6 text-sm font-medium"
+            className="flex items-center gap-3.5 sm:gap-6 text-xs sm:text-sm font-medium"
             aria-label="主导航"
           >
             <button
@@ -109,9 +109,9 @@ export default function App() {
             <button
               type="button"
               onClick={() => switchMode(mode === 'player' ? 'gm' : 'player')}
-              className="px-3.5 py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="px-2.5 sm:px-3.5 py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
-              {mode === 'player' ? '进入 GM 后台' : '切换轮回者端'}
+              {mode === 'player' ? 'GM 后台' : '轮回者端'}
             </button>
           </div>
         </div>

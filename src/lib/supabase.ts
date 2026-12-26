@@ -6,6 +6,7 @@ import {
   Player,
   PublicClearState,
   ScenarioData,
+  SkillItem,
   StatItem,
 } from '../types';
 
@@ -15,6 +16,7 @@ export const GM_PASSWORD = '352003';
 
 export const SYS_SCENARIO_NAME = '__SYS_SCENARIO__';
 export const SYS_CLEAR_PUBLIC_NAME = '__SYS_CLEAR_PUBLIC__';
+export const SKILLS_STAT_KEY = '__SKILLS__';
 
 export const ANNOUNCEMENT_NAMES = ['【主神公告】', '【大陆公告】', '【主神骰子】'];
 
@@ -36,16 +38,69 @@ export function normalizeStats(
   hpFallback?: number | null
 ): StatItem[] {
   if (Array.isArray(raw)) {
-    return raw.filter((item): item is StatItem => Boolean(item && item.k));
+    return raw.filter(
+      (item): item is StatItem =>
+        Boolean(item && item.k && item.k !== SKILLS_STAT_KEY)
+    );
   }
   if (raw && typeof raw === 'object') {
-    return Object.entries(raw).map(([k, v]) => ({ k, v: String(v ?? '') }));
+    return Object.entries(raw)
+      .filter(([k]) => k !== SKILLS_STAT_KEY)
+      .map(([k, v]) => ({ k, v: String(v ?? '') }));
   }
   return PLAYER_PRESETS.rookie.stats.map((item) =>
     item.k === '生命值' && hpFallback != null
       ? { k: item.k, v: `${hpFallback}%` }
       : { ...item }
   );
+}
+
+export function normalizeSkills(
+  raw: StatItem[] | Record<string, string> | null | undefined
+): SkillItem[] {
+  let encoded: string | undefined;
+  if (Array.isArray(raw)) {
+    const found = raw.find((item) => item && item.k === SKILLS_STAT_KEY);
+    encoded = found?.v;
+  } else if (raw && typeof raw === 'object' && SKILLS_STAT_KEY in raw) {
+    encoded = raw[SKILLS_STAT_KEY];
+  }
+  if (!encoded) return [];
+  try {
+    const parsed = JSON.parse(encoded);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((s) => s && typeof s === 'object')
+      .map((s) => ({
+        name: String(s.name ?? ''),
+        level: String(s.level ?? ''),
+      }))
+      .filter((s) => s.name.trim().length > 0 || s.level.trim().length > 0);
+  } catch {
+    return [];
+  }
+}
+
+export function packStatsAndSkills(
+  stats: StatItem[],
+  skills: SkillItem[]
+): StatItem[] {
+  const cleanedStats = stats
+    .map((s) => ({ k: s.k.trim(), v: s.v.trim() }))
+    .filter((s) => s.k.length > 0 && s.k !== SKILLS_STAT_KEY);
+
+  const cleanedSkills = skills
+    .map((s) => ({ name: s.name.trim(), level: s.level.trim() }))
+    .filter((s) => s.name.length > 0);
+
+  if (cleanedSkills.length === 0) {
+    return cleanedStats;
+  }
+
+  return [
+    ...cleanedStats,
+    { k: SKILLS_STAT_KEY, v: JSON.stringify(cleanedSkills) },
+  ];
 }
 
 export function formatTime(iso?: string): string {

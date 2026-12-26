@@ -13,6 +13,7 @@ import {
   AlertTriangle,
   LayoutGrid,
   User,
+  Zap,
 } from 'lucide-react';
 import {
   EMPTY_SCENARIO,
@@ -28,6 +29,7 @@ import {
   fetchScenario,
   filterPublicLogs,
   formatTime,
+  normalizeSkills,
   normalizeStats,
   supabase,
 } from '../lib/supabase';
@@ -261,6 +263,11 @@ export function PlayerTerminal({ initialCode, onNotify }: PlayerTerminalProps) {
     [currentPlayer]
   );
 
+  const skillsList = useMemo(
+    () => (currentPlayer ? normalizeSkills(currentPlayer.stats) : []),
+    [currentPlayer]
+  );
+
   // Login screen
   if (!currentPlayer) {
     return (
@@ -452,6 +459,39 @@ export function PlayerTerminal({ initialCode, onNotify }: PlayerTerminalProps) {
             ) : (
               <p className="mt-4 text-sm text-slate-400">暂无强化数据</p>
             )}
+
+            {/* Skills Panel */}
+            <div className="mt-5 pt-4 border-t border-slate-100">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
+                  <Zap className="w-4 h-4 text-sky-600 shrink-0" />
+                  <span>技能栏</span>
+                </div>
+                <span className="text-xs text-slate-500 tabular-nums">
+                  共 {skillsList.length} 项技能
+                </span>
+              </div>
+
+              {skillsList.length > 0 ? (
+                <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                  {skillsList.map((skill, idx) => (
+                    <div
+                      key={`${skill.name}-${idx}`}
+                      className="flex items-center justify-between gap-3 px-3.5 py-2.5 bg-sky-50/50 border border-sky-200/70 rounded-lg"
+                    >
+                      <span className="text-sm font-medium text-slate-900 truncate">
+                        {skill.name}
+                      </span>
+                      <span className="text-xs font-semibold font-mono text-sky-800 tabular-nums whitespace-nowrap shrink-0">
+                        {skill.level || '—'}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-2.5 text-sm text-slate-400">暂无已习得技能</p>
+              )}
+            </div>
 
             <div className="mt-5 pt-4 border-t border-slate-100 grid md:grid-cols-2 gap-4 text-sm">
               <div className="flex items-start gap-2.5">
