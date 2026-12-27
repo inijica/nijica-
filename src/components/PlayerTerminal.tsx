@@ -255,7 +255,11 @@ export function PlayerTerminal({ initialCode, onNotify }: PlayerTerminalProps) {
 
   const privateLogs = useMemo(() => {
     if (!currentPlayer) return [];
-    return logs.filter((l) => l.player_name === currentPlayer.name);
+    return logs.filter(
+      (l) =>
+        l.player_name === currentPlayer.name &&
+        (l.is_secret_action || (l.status === 'resolved' && !l.is_public_result))
+    );
   }, [logs, currentPlayer]);
 
   const statsList = useMemo(
@@ -696,7 +700,7 @@ export function PlayerTerminal({ initialCode, onNotify }: PlayerTerminalProps) {
               <div className="mt-2 divide-y divide-slate-100">
                 {privateLogs.length === 0 ? (
                   <p className="py-8 text-center text-sm text-slate-400">
-                    你尚未提交过行动
+                    暂无暗中行动或私密判定记录
                   </p>
                 ) : (
                   privateLogs.map((log) => {
