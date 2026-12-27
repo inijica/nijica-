@@ -59,6 +59,50 @@ export function PlayerTerminal({ initialCode, onNotify }: PlayerTerminalProps) {
   const [isSecretAction, setIsSecretAction] = useState(false);
   const [submittingAction, setSubmittingAction] = useState(false);
 
+  const getActionDraftKey = (playerId: number) =>
+    `rpg_player_action_draft_${playerId}`;
+
+  const persistActionDraft = useCallback(
+    (playerId: number, text: string, isSecret: boolean) => {
+      try {
+        if (!text && !isSecret) {
+          localStorage.removeItem(getActionDraftKey(playerId));
+        } else {
+          localStorage.setItem(
+            getActionDraftKey(playerId),
+            JSON.stringify({ text, isSecret })
+          );
+        }
+      } catch {
+        // Ignore storage errors
+      }
+    },
+    []
+  );
+
+  // Restore cached action draft whenever logged-in player changes
+  useEffect(() => {
+    if (!currentPlayer) {
+      setActionText('');
+      setIsSecretAction(false);
+      return;
+    }
+    try {
+      const raw = localStorage.getItem(getActionDraftKey(currentPlayer.id));
+      if (raw) {
+        const parsed = JSON.parse(raw) as { text?: string; isSecret?: boolean };
+        setActionText(typeof parsed.text === 'string' ? parsed.text : '');
+        setIsSecretAction(Boolean(parsed.isSecret));
+      } else {
+        setActionText('');
+        setIsSecretAction(false);
+      }
+    } catch {
+      setActionText('');
+      setIsSecretAction(false);
+    }
+  }, [currentPlayer?.id]);
+
   const loadSyncData = useCallback(async (playerId?: number) => {
     const tasks: [
       Promise<LogEntry[]>,
@@ -241,6 +285,7 @@ export function PlayerTerminal({ initialCode, onNotify }: PlayerTerminalProps) {
 
       setActionText('');
       setIsSecretAction(false);
+      localStorage.removeItem(getActionDraftKey(currentPlayer.id));
       onNotify('success', isSecretAction ? '暗中行动已私密提交至主神' : '行动已提交，等待主神判定');
       await loadSyncData();
     } finally {
@@ -539,7 +584,11 @@ export function PlayerTerminal({ initialCode, onNotify }: PlayerTerminalProps) {
               <textarea
                 rows={3}
                 value={actionText}
-                onChange={(e) => setActionText(e.target.value)}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setActionText(next);
+                  persistActionDraft(currentPlayer.id, next, isSecretAction);
+                }}
                 placeholder="输入你的行动（如：开启基因锁一阶迎战 / 使用精神力扫描周围 / 暗中触发支线剧情）..."
                 className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-600 resize-y"
               />
@@ -548,7 +597,11 @@ export function PlayerTerminal({ initialCode, onNotify }: PlayerTerminalProps) {
                   <input
                     type="checkbox"
                     checked={isSecretAction}
-                    onChange={(e) => setIsSecretAction(e.target.checked)}
+                    onChange={(e) => {
+                      const next = e.target.checked;
+                      setIsSecretAction(next);
+                      persistActionDraft(currentPlayer.id, actionText, next);
+                    }}
                     className="w-4 h-4 rounded border-slate-300 text-sky-600 focus:ring-sky-500"
                   />
                   <EyeOff className="w-4 h-4 text-purple-700" />

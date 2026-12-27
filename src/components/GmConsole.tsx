@@ -71,21 +71,50 @@ export function GmConsole({ onNotify, onConfirm }: GmConsoleProps) {
   // Dice state
   const [lastRoll, setLastRoll] = useState<{ sides: number; baseVal: number } | null>(null);
   const [diceModifier, setDiceModifier] = useState<string>('0');
-  const [diceReason, setDiceReason] = useState('');
+  const [diceReason, setDiceReason] = useState<string>(
+    () => localStorage.getItem('rpg_gm_dice_reason_draft') || ''
+  );
   const [diceTarget, setDiceTarget] = useState('ALL');
   const [diceAutoSend, setDiceAutoSend] = useState<boolean>(
-    () => localStorage.getItem('rpg_gm_dice_auto_send') === 'true'
+    () => localStorage.getItem('rpg_gm_dice_auto_send') !== 'false'
   );
 
   // World announcement state
-  const [worldNews, setWorldNews] = useState('');
+  const [worldNews, setWorldNews] = useState<string>(
+    () => localStorage.getItem('rpg_gm_world_news_draft') || ''
+  );
   const [sendingNews, setSendingNews] = useState(false);
   const [clearingPublic, setClearingPublic] = useState(false);
 
-  // Pending action resolution map
+  // Pending action resolution map (auto-cached in localStorage)
   const [resolveDrafts, setResolveDrafts] = useState<
     Record<number, { result: string; isPublic: boolean }>
-  >({});
+  >(() => {
+    try {
+      const raw = localStorage.getItem('rpg_gm_resolve_drafts');
+      if (!raw) return {};
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch {
+      return {};
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('rpg_gm_resolve_drafts', JSON.stringify(resolveDrafts));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [resolveDrafts]);
+
+  useEffect(() => {
+    localStorage.setItem('rpg_gm_world_news_draft', worldNews);
+  }, [worldNews]);
+
+  useEffect(() => {
+    localStorage.setItem('rpg_gm_dice_reason_draft', diceReason);
+  }, [diceReason]);
 
   // Batch add stat
   const [batchKey, setBatchKey] = useState('');
