@@ -69,7 +69,8 @@ export function GmConsole({ onNotify, onConfirm }: GmConsoleProps) {
   const [loading, setLoading] = useState(false);
 
   // Dice state
-  const [lastDiceText, setLastDiceText] = useState('');
+  const [lastRoll, setLastRoll] = useState<{ sides: number; baseVal: number } | null>(null);
+  const [diceModifier, setDiceModifier] = useState<string>('0');
   const [diceReason, setDiceReason] = useState('');
   const [diceTarget, setDiceTarget] = useState('ALL');
   const [diceAutoSend, setDiceAutoSend] = useState(false);
@@ -183,6 +184,35 @@ export function GmConsole({ onNotify, onConfirm }: GmConsoleProps) {
     setPwdInput('');
   };
 
+  const parseDiceModifier = (raw: string): number => {
+    const parsed = parseInt(raw.trim(), 10);
+    return Number.isNaN(parsed) ? 0 : parsed;
+  };
+
+  const formatDiceRoll = (sides: number, baseVal: number, mod: number): string => {
+    let tag = '';
+    if (sides === 100 && baseVal <= 5) tag = ' · 大成功';
+    else if (sides === 100 && baseVal >= 96) tag = ' · 大失败';
+
+    if (mod === 0) {
+      return `1D${sides} = ${baseVal}${tag}`;
+    }
+    const sign = mod > 0 ? '+' : '-';
+    const absMod = Math.abs(mod);
+    const total = baseVal + mod;
+    return `1D${sides}${sign}${absMod} = ${baseVal}${sign}${absMod} = ${total}${tag}`;
+  };
+
+  const parsedDiceModifier = parseDiceModifier(diceModifier);
+  const lastDiceText = lastRoll
+    ? formatDiceRoll(lastRoll.sides, lastRoll.baseVal, parsedDiceModifier)
+    : '';
+
+  const adjustDiceModifier = (delta: number) => {
+    const next = parseDiceModifier(diceModifier) + delta;
+    setDiceModifier(next > 0 ? `+${next}` : String(next));
+  };
+
   const sendDiceResult = async (overrideText?: string, isAuto = false) => {
     const diceVal = overrideText ?? lastDiceText;
     if (!diceVal) {
@@ -229,12 +259,9 @@ export function GmConsole({ onNotify, onConfirm }: GmConsoleProps) {
   };
 
   const rollDice = (sides: number) => {
-    const val = Math.floor(Math.random() * sides) + 1;
-    let tag = '';
-    if (sides === 100 && val <= 5) tag = ' · 大成功';
-    else if (sides === 100 && val >= 96) tag = ' · 大失败';
-    const text = `1D${sides} = ${val}${tag}`;
-    setLastDiceText(text);
+    const baseVal = Math.floor(Math.random() * sides) + 1;
+    setLastRoll({ sides, baseVal });
+    const text = formatDiceRoll(sides, baseVal, parsedDiceModifier);
     if (diceAutoSend) {
       void sendDiceResult(text, true);
     }
@@ -662,7 +689,64 @@ export function GmConsole({ onNotify, onConfirm }: GmConsoleProps) {
                     ))}
                   </div>
 
-                  <div className="px-3.5 py-2 text-xs font-semibold font-mono text-sky-800 bg-sky-50 border border-sky-200 rounded-lg min-w-[140px] text-center tabular-nums">
+                  {/* Dice Modifier (+ / -) */}
+                  <div className="inline-flex items-center border border-slate-300 rounded-lg bg-white overflow-hidden shrink-0">
+                    <span className="px-2 py-2 text-xs text-slate-500 bg-slate-50 border-r border-slate-200 select-none whitespace-nowrap">
+                      加减值
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => adjustDiceModifier(-1)}
+                      aria-label="减值"
+                      className="px-2.5 py-2 text-xs font-mono font-bold text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                    >
+                      −
+                    </button>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      aria-label="骰子加减修正值"
+                      value={diceModifier}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (/^[+-]?\d*$/.test(val)) {
+                          setDiceModifier(val);
+                        }
+                      }}
+                      onBlur={() => {
+                        const n = parseDiceModifier(diceModifier);
+                        setDiceModifier(n > 0 ? `+${n}` : String(n));
+                      }}
+                      placeholder="0"
+                      className={`w-14 py-2 text-center text-xs font-mono font-semibold tabular-nums bg-white focus:outline-none ${
+                        parsedDiceModifier > 0
+                          ? 'text-emerald-700'
+                          : parsedDiceModifier < 0
+                            ? 'text-red-700'
+                            : 'text-slate-700'
+                      }`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => adjustDiceModifier(1)}
+                      aria-label="加值"
+                      className="px-2.5 py-2 text-xs font-mono font-bold text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                    >
+                      +
+                    </button>
+                    {parsedDiceModifier !== 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setDiceModifier('0')}
+                        title="重置修正值为 0"
+                        className="px-2 py-2 text-xs text-slate-400 hover:text-slate-700 hover:bg-slate-50 border-l border-slate-200 transition-colors cursor-pointer whitespace-nowrap"
+                      >
+                        归零
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="px-3.5 py-2 text-xs font-semibold font-mono text-sky-800 bg-sky-50 border border-sky-200 rounded-lg min-w-[150px] text-center tabular-nums">
                     {lastDiceText || '骰子待命'}
                   </div>
 
