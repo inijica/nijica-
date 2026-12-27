@@ -73,7 +73,9 @@ export function GmConsole({ onNotify, onConfirm }: GmConsoleProps) {
   const [diceModifier, setDiceModifier] = useState<string>('0');
   const [diceReason, setDiceReason] = useState('');
   const [diceTarget, setDiceTarget] = useState('ALL');
-  const [diceAutoSend, setDiceAutoSend] = useState(false);
+  const [diceAutoSend, setDiceAutoSend] = useState<boolean>(
+    () => localStorage.getItem('rpg_gm_dice_auto_send') === 'true'
+  );
 
   // World announcement state
   const [worldNews, setWorldNews] = useState('');
@@ -191,8 +193,8 @@ export function GmConsole({ onNotify, onConfirm }: GmConsoleProps) {
 
   const formatDiceRoll = (sides: number, baseVal: number, mod: number): string => {
     let tag = '';
-    if (sides === 100 && baseVal <= 5) tag = ' · 大成功';
-    else if (sides === 100 && baseVal >= 96) tag = ' · 大失败';
+    if (sides === 100 && baseVal >= 96) tag = ' · 大成功';
+    else if (sides === 100 && baseVal <= 5) tag = ' · 大失败';
 
     if (mod === 0) {
       return `1D${sides} = ${baseVal}${tag}`;
@@ -659,7 +661,11 @@ export function GmConsole({ onNotify, onConfirm }: GmConsoleProps) {
                       <input
                         type="checkbox"
                         checked={diceAutoSend}
-                        onChange={(e) => setDiceAutoSend(e.target.checked)}
+                        onChange={(e) => {
+                          const next = e.target.checked;
+                          setDiceAutoSend(next);
+                          localStorage.setItem('rpg_gm_dice_auto_send', String(next));
+                        }}
                         className="w-3.5 h-3.5 rounded border-slate-300 text-sky-600"
                       />
                       掷骰后自动发送
