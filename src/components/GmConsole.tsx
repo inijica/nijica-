@@ -10,6 +10,7 @@ import {
   LogOut,
   Megaphone,
   Plus,
+  Scale,
   Send,
   ShieldCheck,
   SlidersHorizontal,
@@ -29,6 +30,8 @@ import {
 import {
   DEFAULT_CLEAR_STATE,
   GM_PASSWORD,
+  UNIFIED_JUDGMENT_NAME,
+  UNIFIED_SETTLED_MARKER,
   clearPublicChannel,
   fetchClearState,
   fetchPlayersList,
@@ -115,6 +118,19 @@ export function GmConsole({ onNotify, onConfirm }: GmConsoleProps) {
   useEffect(() => {
     localStorage.setItem('rpg_gm_dice_reason_draft', diceReason);
   }, [diceReason]);
+
+  // Unified judgment state (auto-cached in localStorage)
+  const [unifiedResult, setUnifiedResult] = useState<string>(
+    () => localStorage.getItem('rpg_gm_unified_judgment_draft') || ''
+  );
+  const [unifiedSelectionMap, setUnifiedSelectionMap] = useState<
+    Record<number, boolean>
+  >({});
+  const [submittingUnified, setSubmittingUnified] = useState(false);
+
+  useEffect(() => {
+    localStorage.setItem('rpg_gm_unified_judgment_draft', unifiedResult);
+  }, [unifiedResult]);
 
   // Batch add stat
   const [batchKey, setBatchKey] = useState('');
@@ -327,6 +343,88 @@ export function GmConsole({ onNotify, onConfirm }: GmConsoleProps) {
     });
     onNotify('success', `已结算「${log.player_name}」的行动`);
     await loadAll();
+  };
+
+  const isPendingSelected = (log: LogEntry) =>
+    unifiedSelectionMap[log.id] ?? !log.is_secret_action;
+
+  const selectedPendingLogs = pendingLogs.filter(isPendingSelected);
+
+  const handleUnifiedResolve = async () => {
+    const text = unifiedResult.trim();
+    if (!text) {
+      onNotify('error', '请先填写统一判定内容');
+      return;
+    }
+    if (submittingUnified) return;
+
+    setSubmittingUnified(true);
+    try {
+      const targetLogs = pendingLogs.filter(isPendingSelected);
+      const actionSummary = targetLogs
+        .map((l) =>
+          l.is_secret_action
+            ? `${l.player_name}：（暗中行动）`
+            : `${l.player_name}：${l.action_text}`
+        )
+        .join('\n');
+
+      // Insert exactly ONE unified judgment entry visible on everyone's public channel
+      const { error: insertError } = await supabase.from('logs').insert([
+        {
+          player_name: UNIFIED_JUDGMENT_NAME,
+          action_text: actionSummary,
+          gm_result: text,
+          is_secret_action: false,
+          is_public_result: true,
+          status: 'resolved',
+        },
+      ]);
+
+      if (insertError) {
+        onNotify('error', `发布统一判定失败：${insertError.message}`);
+        return;
+      }
+
+      // Mark included pending actions as resolved without duplicating them on public channel
+      if (targetLogs.length > 0) {
+        const ids = targetLogs.map((l) => l.id);
+        const { error: updateError } = await supabase
+          .from('logs')
+          .update({
+            gm_result: UNIFIED_SETTLED_MARKER,
+            is_public_result: false,
+            status: 'resolved',
+          })
+          .in('id', ids);
+
+        if (updateError) {
+          onNotify('error', `已发布统一判定，但部分行动状态更新失败：${updateError.message}`);
+        }
+
+        setResolveDrafts((prev) => {
+          const copy = { ...prev };
+          ids.forEach((id) => delete copy[id]);
+          return copy;
+        });
+        setUnifiedSelectionMap((prev) => {
+          const copy = { ...prev };
+          ids.forEach((id) => delete copy[id]);
+          return copy;
+        });
+      }
+
+      setUnifiedResult('');
+      onNotify(
+        'success',
+        targetLogs.length > 0
+          ? `已发布 1 条全员统一判定，并结算所选 ${targetLogs.length} 条待判定行动`
+          : '已发布 1 条全员统一判定至副本公共频道'
+      );
+      await loadAll();
+    } finally {
+      setSubmittingUnified(false);
+    }
   };
 
   const handlePublishWorldEvent = async (e: React.FormEvent) => {
@@ -931,21 +1029,107 @@ export function GmConsole({ onNotify, onConfirm }: GmConsoleProps) {
                 </section>
               </div>
 
-              {/* Pending Actions Queue */}
+              {/* Pending Actions Queue & Unified Judgment */}
               <section className="bg-white border border-slate-200 rounded-xl p-6">
-                <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-200">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200">
                   <h2 className="text-base font-semibold text-slate-900">
-                    待判定的轮回者行动
+                    待判定的轮回者行动与统一判定
                   </h2>
                   <span className="text-xs text-slate-500 tabular-nums">
                     {pendingLogs.length} 条待结算
                   </span>
                 </div>
 
+                {/* Unified Judgment Box (Always 1 single public entry) */}
+                <div className="mt-4 p-4 rounded-lg bg-indigo-50/60 border border-indigo-200">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Scale className="w-4 h-4 text-indigo-700" />
+                      <h3 className="text-sm font-semibold text-indigo-950">
+                        统一判定（全员公屏仅生成 1 条）
+                      </h3>
+                    </div>
+                    {pendingLogs.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <span className="text-indigo-800 font-mono tabular-nums">
+                          已纳入 {selectedPendingLogs.length} / {pendingLogs.length} 条
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next: Record<number, boolean> = {};
+                            pendingLogs.forEach((l) => {
+                              next[l.id] = !l.is_secret_action;
+                            });
+                            setUnifiedSelectionMap(next);
+                          }}
+                          className="text-indigo-700 hover:underline cursor-pointer"
+                        >
+                          仅选公开
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next: Record<number, boolean> = {};
+                            pendingLogs.forEach((l) => {
+                              next[l.id] = true;
+                            });
+                            setUnifiedSelectionMap(next);
+                          }}
+                          className="text-indigo-700 hover:underline cursor-pointer"
+                        >
+                          全选
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next: Record<number, boolean> = {};
+                            pendingLogs.forEach((l) => {
+                              next[l.id] = false;
+                            });
+                            setUnifiedSelectionMap(next);
+                          }}
+                          className="text-slate-500 hover:underline cursor-pointer"
+                        >
+                          清空勾选
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  <p className="mt-1 text-xs text-indigo-900/75">
+                    勾选下方需要合并结算的行动后提交，公屏仅显示 1 条主神统一判定，不会重复生成多条记录（未勾选任何行动时也可直接发布公屏判定）。
+                  </p>
+
+                  <textarea
+                    rows={3}
+                    value={unifiedResult}
+                    onChange={(e) => setUnifiedResult(e.target.value)}
+                    placeholder="输入本回合全员统一判定内容（自动缓存，切换页面不清空）..."
+                    className="mt-3 w-full px-3 py-2 text-sm bg-white border border-indigo-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 resize-y"
+                  />
+
+                  <div className="mt-3 flex justify-end">
+                    <button
+                      type="button"
+                      disabled={submittingUnified}
+                      onClick={() => void handleUnifiedResolve()}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+                    >
+                      <Scale className="w-3.5 h-3.5" />
+                      {submittingUnified
+                        ? '发布中...'
+                        : selectedPendingLogs.length > 0
+                          ? `发布统一判定并结算所选 (${selectedPendingLogs.length})`
+                          : '直接发布统一判定至公屏'}
+                    </button>
+                  </div>
+                </div>
+
                 {loading ? (
                   <p className="py-8 text-center text-sm text-slate-400">正在同步行动队列...</p>
                 ) : pendingLogs.length === 0 ? (
-                  <p className="py-8 text-center text-sm text-slate-400">
+                  <p className="py-6 text-center text-sm text-slate-400">
                     目前没有待判定的轮回者行动
                   </p>
                 ) : (
@@ -955,13 +1139,35 @@ export function GmConsole({ onNotify, onConfirm }: GmConsoleProps) {
                         result: '',
                         isPublic: !log.is_secret_action,
                       };
+                      const checkedForUnified = isPendingSelected(log);
                       return (
                         <div
                           key={log.id}
-                          className="p-4 rounded-lg bg-slate-50 border border-slate-200"
+                          className={`p-4 rounded-lg border transition-colors ${
+                            checkedForUnified
+                              ? 'bg-indigo-50/25 border-indigo-200'
+                              : 'bg-slate-50 border-slate-200'
+                          }`}
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                             <div className="flex items-center gap-2">
+                              <label className="inline-flex items-center gap-1.5 cursor-pointer select-none text-indigo-700 font-medium">
+                                <input
+                                  type="checkbox"
+                                  checked={checkedForUnified}
+                                  onChange={(e) =>
+                                    setUnifiedSelectionMap((prev) => ({
+                                      ...prev,
+                                      [log.id]: e.target.checked,
+                                    }))
+                                  }
+                                  className="w-4 h-4 rounded border-slate-300 text-indigo-600"
+                                />
+                                纳入统一判定
+                              </label>
+                              <span className="text-slate-300" aria-hidden="true">
+                                ·
+                              </span>
                               <strong className="text-sm text-slate-900">
                                 {log.player_name}
                               </strong>
@@ -1098,6 +1304,7 @@ export function GmConsole({ onNotify, onConfirm }: GmConsoleProps) {
                       log.player_name === '【主神公告】' ||
                       log.player_name === '【大陆公告】';
                     const isDice = log.player_name === '【主神骰子】';
+                    const isUnified = log.player_name === UNIFIED_JUDGMENT_NAME;
 
                     return (
                       <div
@@ -1116,6 +1323,11 @@ export function GmConsole({ onNotify, onConfirm }: GmConsoleProps) {
                                 <Dices className="w-3.5 h-3.5" />
                                 公开掷骰
                               </span>
+                            ) : isUnified ? (
+                              <span className="inline-flex items-center gap-1 font-semibold text-indigo-700">
+                                <Scale className="w-3.5 h-3.5" />
+                                主神统一判定
+                              </span>
                             ) : (
                               <strong className="text-sm text-slate-900">
                                 {log.player_name}
@@ -1132,12 +1344,20 @@ export function GmConsole({ onNotify, onConfirm }: GmConsoleProps) {
                           <div className="mt-1.5 text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">
                             {isAnnouncement || isDice
                               ? log.gm_result || log.action_text
-                              : !log.is_secret_action
-                                ? `行动：${log.action_text}`
-                                : '（暗中行动）'}
+                              : isUnified
+                                ? log.gm_result || log.action_text
+                                : !log.is_secret_action
+                                  ? `行动：${log.action_text}`
+                                  : '（暗中行动）'}
                           </div>
 
-                          {!isAnnouncement && !isDice && log.gm_result && (
+                          {isUnified && log.action_text && (
+                            <div className="mt-1.5 text-xs text-slate-600 bg-indigo-50/50 border border-indigo-100 rounded-md px-3 py-2 whitespace-pre-wrap">
+                              纳入行动：{'\n'}{log.action_text}
+                            </div>
+                          )}
+
+                          {!isAnnouncement && !isDice && !isUnified && log.gm_result && (
                             <div className="mt-1.5 text-xs text-slate-600 bg-slate-50 border border-slate-200/80 rounded-md px-3 py-2 whitespace-pre-wrap">
                               主神判定：{log.gm_result}
                             </div>

@@ -17,6 +17,8 @@ export const GM_PASSWORD = '352003';
 export const SYS_SCENARIO_NAME = '__SYS_SCENARIO__';
 export const SYS_CLEAR_PUBLIC_NAME = '__SYS_CLEAR_PUBLIC__';
 export const SKILLS_STAT_KEY = '__SKILLS__';
+export const UNIFIED_JUDGMENT_NAME = '【主神统一判定】';
+export const UNIFIED_SETTLED_MARKER = '__UNIFIED_SETTLED__';
 
 export const ANNOUNCEMENT_NAMES = ['【主神公告】', '【大陆公告】', '【主神骰子】'];
 

@@ -14,6 +14,7 @@ import {
   LayoutGrid,
   User,
   Zap,
+  Scale,
 } from 'lucide-react';
 import {
   EMPTY_SCENARIO,
@@ -24,6 +25,8 @@ import {
 } from '../types';
 import {
   DEFAULT_CLEAR_STATE,
+  UNIFIED_JUDGMENT_NAME,
+  UNIFIED_SETTLED_MARKER,
   fetchClearState,
   fetchRegularLogs,
   fetchScenario,
@@ -303,7 +306,10 @@ export function PlayerTerminal({ initialCode, onNotify }: PlayerTerminalProps) {
     return logs.filter(
       (l) =>
         l.player_name === currentPlayer.name &&
-        (l.is_secret_action || (l.status === 'resolved' && !l.is_public_result))
+        (l.is_secret_action ||
+          (l.status === 'resolved' &&
+            !l.is_public_result &&
+            l.gm_result !== UNIFIED_SETTLED_MARKER))
     );
   }, [logs, currentPlayer]);
 
@@ -688,6 +694,35 @@ export function PlayerTerminal({ initialCode, onNotify }: PlayerTerminalProps) {
                       );
                     }
 
+                    if (log.player_name === UNIFIED_JUDGMENT_NAME) {
+                      const hasActionSummary =
+                        Boolean(log.action_text?.trim()) &&
+                        log.action_text.trim() !== (log.gm_result || '').trim();
+                      return (
+                        <div key={log.id} className="py-3.5">
+                          <div className="p-3.5 rounded-lg bg-indigo-50/70 border border-indigo-200">
+                            <div className="flex items-center justify-between gap-2 text-xs">
+                              <span className="inline-flex items-center gap-1.5 font-semibold text-indigo-800">
+                                <Scale className="w-3.5 h-3.5" />
+                                主神统一判定
+                              </span>
+                              <span className="text-indigo-700/70 font-mono">
+                                {formatTime(log.created_at)}
+                              </span>
+                            </div>
+                            {hasActionSummary && (
+                              <div className="mt-2 px-3 py-2 rounded-md bg-white/80 border border-indigo-100 text-xs text-slate-600 whitespace-pre-wrap leading-relaxed">
+                                {log.action_text}
+                              </div>
+                            )}
+                            <div className="mt-2 text-sm text-slate-900 whitespace-pre-wrap leading-relaxed">
+                              {log.gm_result || log.action_text}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    }
+
                     return (
                       <div key={log.id} className="py-3.5">
                         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -812,9 +847,17 @@ export function PlayerTerminal({ initialCode, onNotify }: PlayerTerminalProps) {
                         {log.gm_result && (
                           <div className="mt-2 p-3 rounded-lg bg-slate-50 border border-slate-200/80 text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">
                             <span className="font-semibold text-sky-800">
-                              腕表反馈{log.is_public_result ? '（已全队公开）' : '（仅你可见）'}：
+                              腕表反馈
+                              {log.gm_result === UNIFIED_SETTLED_MARKER
+                                ? '（已统一结算）'
+                                : log.is_public_result
+                                  ? '（已全队公开）'
+                                  : '（仅你可见）'}
+                              ：
                             </span>
-                            {log.gm_result}
+                            {log.gm_result === UNIFIED_SETTLED_MARKER
+                              ? '已纳入主神统一判定，请查看左侧副本公共频道。'
+                              : log.gm_result}
                           </div>
                         )}
                       </div>
