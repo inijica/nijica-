@@ -155,7 +155,7 @@ export function GmScenarioManager({
   return (
     <div className="space-y-6">
       {/* Editor Card */}
-      <section className="bg-white border border-slate-200 rounded-xl p-6">
+      <section className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-slate-200">
           <div>
             <h2 className="text-base font-semibold text-slate-900">
@@ -178,7 +178,7 @@ export function GmScenarioManager({
                   e.target.value = '';
                 }
               }}
-              className="px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-700 focus:outline-none focus:border-sky-600 cursor-pointer"
+              className="max-w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-700 focus:outline-none focus:border-sky-600 cursor-pointer"
             >
               <option value="" disabled>
                 快速载入预设模板...
@@ -317,7 +317,7 @@ export function GmScenarioManager({
           ) : (
             <div className="mt-4 divide-y divide-slate-200 border border-slate-200 rounded-lg bg-slate-50/40">
               {draft.missions.map((mission, idx) => (
-                <div key={mission.id} className="p-4 space-y-3">
+                <div key={mission.id} className="p-3.5 sm:p-4 space-y-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <select
                       aria-label="任务类型"
@@ -339,7 +339,7 @@ export function GmScenarioManager({
                       value={mission.title}
                       onChange={(e) => updateMission(idx, { title: e.target.value })}
                       placeholder="任务标题（如：活着逃出蜂巢）"
-                      className="flex-1 min-w-[180px] px-3 py-1.5 text-sm font-medium bg-white border border-slate-300 rounded-md text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-sky-600"
+                      className="w-full sm:w-auto sm:flex-1 min-w-0 px-3 py-1.5 text-sm font-medium bg-white border border-slate-300 rounded-md text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-sky-600"
                     />
 
                     <select

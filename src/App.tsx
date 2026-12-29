@@ -105,11 +105,11 @@ export default function App() {
           </nav>
 
           {/* Zone 3: Single Primary Action */}
-          <div className="shrink-0">
+          <div className="hidden sm:block shrink-0">
             <button
               type="button"
               onClick={() => switchMode(mode === 'player' ? 'gm' : 'player')}
-              className="px-2.5 sm:px-3.5 py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="px-3.5 py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
               {mode === 'player' ? 'GM 后台' : '轮回者端'}
             </button>

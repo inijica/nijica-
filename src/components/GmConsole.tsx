@@ -714,18 +714,28 @@ export function GmConsole({ onNotify, onConfirm }: GmConsoleProps) {
   ];
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
-      <div className="grid lg:grid-cols-[240px_1fr] gap-6 items-start">
+    <div className="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6">
+      <div className="grid grid-cols-1 lg:grid-cols-[240px_minmax(0,1fr)] gap-4 sm:gap-6 items-start">
         {/* Sidebar Navigation */}
-        <aside className="bg-white border border-slate-200 rounded-xl p-3 lg:sticky lg:top-20">
-          <div className="px-3 py-2 border-b border-slate-100 mb-2">
-            <div className="text-sm font-bold text-slate-900">GM 控制台</div>
-            <div className="text-xs text-slate-500 mt-0.5 truncate">
-              {scenario.title || '未配置当前剧本'}
+        <aside className="min-w-0 w-full bg-white border border-slate-200 rounded-xl p-3 lg:sticky lg:top-20">
+          <div className="px-2 sm:px-3 py-1.5 sm:py-2 border-b border-slate-100 mb-2 flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <div className="text-sm font-bold text-slate-900">GM 控制台</div>
+              <div className="text-xs text-slate-500 mt-0.5 truncate">
+                {scenario.title || '未配置当前剧本'}
+              </div>
             </div>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="lg:hidden inline-flex items-center gap-1 px-2.5 py-1 text-xs text-slate-600 hover:text-slate-900 bg-slate-50 border border-slate-200 rounded-md cursor-pointer shrink-0"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              退出
+            </button>
           </div>
 
-          <nav className="flex lg:flex-col gap-1 overflow-x-auto pb-1 lg:pb-0">
+          <nav className="grid grid-cols-2 gap-1.5 lg:flex lg:flex-col lg:gap-1">
             {navItems.map((item) => {
               const active = section === item.id;
               return (
@@ -733,19 +743,19 @@ export function GmConsole({ onNotify, onConfirm }: GmConsoleProps) {
                   key={item.id}
                   type="button"
                   onClick={() => setSection(item.id)}
-                  className={`flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-medium rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 lg:w-full text-left ${
+                  className={`flex items-center justify-between gap-1.5 px-2.5 sm:px-3 py-2 sm:py-2.5 text-xs sm:text-sm font-medium rounded-lg transition-colors cursor-pointer min-w-0 lg:w-full text-left ${
                     active
-                      ? 'bg-sky-50 text-sky-800'
-                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                      ? 'bg-sky-50 text-sky-800 border border-sky-200/70 lg:border-transparent'
+                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 border border-transparent'
                   }`}
                 >
-                  <span className="inline-flex items-center gap-2.5">
-                    {item.icon}
-                    <span>{item.label}</span>
+                  <span className="inline-flex items-center gap-1.5 sm:gap-2.5 min-w-0">
+                    <span className="shrink-0">{item.icon}</span>
+                    <span className="truncate">{item.label}</span>
                   </span>
                   {item.count !== undefined && (
                     <span
-                      className={`text-xs font-mono tabular-nums ${
+                      className={`text-xs font-mono tabular-nums shrink-0 ${
                         active ? 'text-sky-700 font-semibold' : 'text-slate-400'
                       }`}
                     >
@@ -770,12 +780,12 @@ export function GmConsole({ onNotify, onConfirm }: GmConsoleProps) {
         </aside>
 
         {/* Main Workspace */}
-        <div className="min-w-0 space-y-6">
+        <div className="min-w-0 w-full space-y-4 sm:space-y-6">
           {/* SECTION 1: CONTROL & RESOLUTION */}
           {section === 'control' && (
             <>
               {/* Dice Roller Panel */}
-              <section className="bg-white border border-slate-200 rounded-xl p-5">
+              <section className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
                   <div className="flex items-center gap-2">
                     <Dices className="w-4 h-4 text-sky-600" />
@@ -783,29 +793,19 @@ export function GmConsole({ onNotify, onConfirm }: GmConsoleProps) {
                       主神掷骰与实时播报
                     </h2>
                   </div>
-                  <div className="flex items-center gap-3">
-                    <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer select-none">
-                      <input
-                        type="checkbox"
-                        checked={diceAutoSend}
-                        onChange={(e) => {
-                          const next = e.target.checked;
-                          setDiceAutoSend(next);
-                          localStorage.setItem('rpg_gm_dice_auto_send', String(next));
-                        }}
-                        className="w-3.5 h-3.5 rounded border-slate-300 text-sky-600"
-                      />
-                      掷骰后自动发送
-                    </label>
-                    <button
-                      type="button"
-                      onClick={handleLogout}
-                      className="lg:hidden inline-flex items-center gap-1 text-xs text-slate-500 hover:text-slate-800 cursor-pointer"
-                    >
-                      <LogOut className="w-3.5 h-3.5" />
-                      退出
-                    </button>
-                  </div>
+                  <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={diceAutoSend}
+                      onChange={(e) => {
+                        const next = e.target.checked;
+                        setDiceAutoSend(next);
+                        localStorage.setItem('rpg_gm_dice_auto_send', String(next));
+                      }}
+                      className="w-3.5 h-3.5 rounded border-slate-300 text-sky-600"
+                    />
+                    掷骰后自动发送
+                  </label>
                 </div>
 
                 <div className="mt-4 flex flex-wrap items-center gap-2.5">
@@ -879,7 +879,7 @@ export function GmConsole({ onNotify, onConfirm }: GmConsoleProps) {
                     )}
                   </div>
 
-                  <div className="px-3.5 py-2 text-xs font-semibold font-mono text-sky-800 bg-sky-50 border border-sky-200 rounded-lg min-w-[150px] text-center tabular-nums">
+                  <div className="w-full sm:w-auto px-3.5 py-2 text-xs font-semibold font-mono text-sky-800 bg-sky-50 border border-sky-200 rounded-lg sm:min-w-[150px] text-center tabular-nums break-words">
                     {lastDiceText || '骰子待命'}
                   </div>
 
@@ -888,14 +888,14 @@ export function GmConsole({ onNotify, onConfirm }: GmConsoleProps) {
                     value={diceReason}
                     onChange={(e) => setDiceReason(e.target.value)}
                     placeholder="备注（如：侦查检定 / 闪避判定）"
-                    className="flex-1 min-w-[180px] px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-sky-600"
+                    className="w-full sm:w-auto sm:flex-1 min-w-0 px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-sky-600"
                   />
 
                   <select
                     aria-label="骰子播报对象"
                     value={diceTarget}
                     onChange={(e) => setDiceTarget(e.target.value)}
-                    className="px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:border-sky-600"
+                    className="w-full sm:w-auto max-w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:border-sky-600"
                   >
                     <option value="ALL">播报给：全员公开</option>
                     {players.map((p) => (
@@ -908,7 +908,7 @@ export function GmConsole({ onNotify, onConfirm }: GmConsoleProps) {
                   <button
                     type="button"
                     onClick={() => void sendDiceResult()}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
                   >
                     <Send className="w-3.5 h-3.5" />
                     发送结果
@@ -917,10 +917,10 @@ export function GmConsole({ onNotify, onConfirm }: GmConsoleProps) {
               </section>
 
               {/* Current Scenario Quick Summary Strip */}
-              <section className="bg-white border border-slate-200 rounded-xl p-5 flex flex-wrap items-center justify-between gap-4">
+              <section className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 sm:gap-4">
                 <div className="min-w-0">
                   <div className="text-xs text-slate-500">当前同步剧本</div>
-                  <div className="mt-0.5 text-base font-bold text-slate-900 truncate">
+                  <div className="mt-0.5 text-base font-bold text-slate-900 break-words">
                     {scenario.title || '尚未设置剧本信息'}
                   </div>
                   <div className="mt-1 text-xs text-slate-500 tabular-nums">
@@ -946,9 +946,9 @@ export function GmConsole({ onNotify, onConfirm }: GmConsoleProps) {
               </section>
 
               {/* Broadcast Announcement + Clear Public Channel */}
-              <div className="grid xl:grid-cols-12 gap-6 items-stretch">
+              <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-6 items-stretch">
                 {/* Publish Main God Announcement */}
-                <section className="xl:col-span-7 bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between">
+                <section className="min-w-0 xl:col-span-7 bg-white border border-slate-200 rounded-xl p-4 sm:p-5 flex flex-col justify-between">
                   <div>
                     <div className="flex items-center gap-2">
                       <Megaphone className="w-4 h-4 text-red-600" />
@@ -962,19 +962,19 @@ export function GmConsole({ onNotify, onConfirm }: GmConsoleProps) {
                   </div>
                   <form
                     onSubmit={handlePublishWorldEvent}
-                    className="mt-4 flex flex-wrap sm:flex-nowrap items-center gap-2.5"
+                    className="mt-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5"
                   >
                     <input
                       type="text"
                       value={worldNews}
                       onChange={(e) => setWorldNews(e.target.value)}
                       placeholder="如：主线任务发布！存活 72 小时，失败抹杀！"
-                      className="flex-1 min-w-[200px] px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-red-500"
+                      className="w-full sm:flex-1 min-w-0 px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-red-500"
                     />
                     <button
                       type="submit"
                       disabled={sendingNews}
-                      className="px-4 py-2 text-sm font-semibold text-white bg-red-600 hover:bg-red-700 disabled:opacity-60 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                      className="w-full sm:w-auto px-4 py-2 text-sm font-semibold text-white bg-red-600 hover:bg-red-700 disabled:opacity-60 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
                     >
                       {sendingNews ? '发送中...' : '全队广播'}
                     </button>
@@ -982,7 +982,7 @@ export function GmConsole({ onNotify, onConfirm }: GmConsoleProps) {
                 </section>
 
                 {/* Clear Player Public Channel & Announcements */}
-                <section className="xl:col-span-5 bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between">
+                <section className="min-w-0 xl:col-span-5 bg-white border border-slate-200 rounded-xl p-4 sm:p-5 flex flex-col justify-between">
                   <div>
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
@@ -1030,7 +1030,7 @@ export function GmConsole({ onNotify, onConfirm }: GmConsoleProps) {
               </div>
 
               {/* Pending Actions Queue & Unified Judgment */}
-              <section className="bg-white border border-slate-200 rounded-xl p-6">
+              <section className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200">
                   <h2 className="text-base font-semibold text-slate-900">
                     待判定的轮回者行动与统一判定
@@ -1041,10 +1041,10 @@ export function GmConsole({ onNotify, onConfirm }: GmConsoleProps) {
                 </div>
 
                 {/* Unified Judgment Box (Always 1 single public entry) */}
-                <div className="mt-4 p-4 rounded-lg bg-indigo-50/60 border border-indigo-200">
+                <div className="mt-4 p-3.5 sm:p-4 rounded-lg bg-indigo-50/60 border border-indigo-200">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <Scale className="w-4 h-4 text-indigo-700" />
+                      <Scale className="w-4 h-4 text-indigo-700 shrink-0" />
                       <h3 className="text-sm font-semibold text-indigo-950">
                         统一判定（全员公屏仅生成 1 条）
                       </h3>
@@ -1097,7 +1097,7 @@ export function GmConsole({ onNotify, onConfirm }: GmConsoleProps) {
                     )}
                   </div>
 
-                  <p className="mt-1 text-xs text-indigo-900/75">
+                  <p className="mt-1 text-xs text-indigo-900/75 leading-relaxed">
                     勾选下方需要合并结算的行动后提交，公屏仅显示 1 条主神统一判定，不会重复生成多条记录（未勾选任何行动时也可直接发布公屏判定）。
                   </p>
 
@@ -1114,7 +1114,7 @@ export function GmConsole({ onNotify, onConfirm }: GmConsoleProps) {
                       type="button"
                       disabled={submittingUnified}
                       onClick={() => void handleUnifiedResolve()}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
                     >
                       <Scale className="w-3.5 h-3.5" />
                       {submittingUnified
@@ -1143,15 +1143,15 @@ export function GmConsole({ onNotify, onConfirm }: GmConsoleProps) {
                       return (
                         <div
                           key={log.id}
-                          className={`p-4 rounded-lg border transition-colors ${
+                          className={`p-3.5 sm:p-4 rounded-lg border transition-colors min-w-0 ${
                             checkedForUnified
                               ? 'bg-indigo-50/25 border-indigo-200'
                               : 'bg-slate-50 border-slate-200'
                           }`}
                         >
-                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                            <div className="flex items-center gap-2">
-                              <label className="inline-flex items-center gap-1.5 cursor-pointer select-none text-indigo-700 font-medium">
+                          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 text-xs">
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
+                              <label className="inline-flex items-center gap-1.5 cursor-pointer select-none text-indigo-700 font-medium whitespace-nowrap">
                                 <input
                                   type="checkbox"
                                   checked={checkedForUnified}
@@ -1168,7 +1168,7 @@ export function GmConsole({ onNotify, onConfirm }: GmConsoleProps) {
                               <span className="text-slate-300" aria-hidden="true">
                                 ·
                               </span>
-                              <strong className="text-sm text-slate-900">
+                              <strong className="text-sm text-slate-900 break-words">
                                 {log.player_name}
                               </strong>
                               <span className="text-slate-300" aria-hidden="true">
@@ -1177,21 +1177,24 @@ export function GmConsole({ onNotify, onConfirm }: GmConsoleProps) {
                               <span
                                 className={
                                   log.is_secret_action
-                                    ? 'font-medium text-purple-700'
-                                    : 'font-medium text-emerald-700'
+                                    ? 'font-medium text-purple-700 whitespace-nowrap'
+                                    : 'font-medium text-emerald-700 whitespace-nowrap'
                                 }
                               >
                                 {log.is_secret_action ? '暗中行动' : '公开行动'}
                               </span>
                             </div>
-                            <span className="text-slate-400 font-mono">
+                            <span className="text-slate-400 font-mono whitespace-nowrap">
                               {formatTime(log.created_at)}
                             </span>
                           </div>
 
-                          <p className="mt-2 text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">
-                            申报行动：{log.action_text}
-                          </p>
+                          <div className="mt-2.5 p-3 rounded-md bg-white border border-slate-200/80 text-sm text-slate-900 whitespace-pre-wrap break-words [overflow-wrap:anywhere] leading-relaxed">
+                            <span className="text-xs font-semibold text-slate-500 block mb-1">
+                              申报行动
+                            </span>
+                            {log.action_text}
+                          </div>
 
                           <textarea
                             rows={2}
@@ -1206,7 +1209,7 @@ export function GmConsole({ onNotify, onConfirm }: GmConsoleProps) {
                             className="mt-3 w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-sky-600 resize-y"
                           />
 
-                          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                          <div className="mt-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
                             <label className="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
                               <input
                                 type="checkbox"
@@ -1225,7 +1228,7 @@ export function GmConsole({ onNotify, onConfirm }: GmConsoleProps) {
                             <button
                               type="button"
                               onClick={() => void handleResolveLog(log)}
-                              className="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold text-white bg-sky-600 hover:bg-sky-700 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+                              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 sm:py-1.5 text-xs font-semibold text-white bg-sky-600 hover:bg-sky-700 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
                             >
                               <Check className="w-3.5 h-3.5" />
                               确认结算
@@ -1251,8 +1254,8 @@ export function GmConsole({ onNotify, onConfirm }: GmConsoleProps) {
 
           {/* SECTION 3: PUBLIC CHANNEL & ANNOUNCEMENTS MANAGEMENT */}
           {section === 'channel' && (
-            <section className="bg-white border border-slate-200 rounded-xl p-6">
-              <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-slate-200">
+            <section className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6">
+              <div className="flex flex-wrap items-start justify-between gap-3 sm:gap-4 pb-4 border-b border-slate-200">
                 <div>
                   <h2 className="text-base font-semibold text-slate-900">
                     玩家端「副本公共频道与主神通告」实时内容
@@ -1265,24 +1268,24 @@ export function GmConsole({ onNotify, onConfirm }: GmConsoleProps) {
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                   <button
                     type="button"
                     disabled={clearingPublic}
                     onClick={() => requestClearPublicChannel('announcements')}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-red-700 bg-red-50 border border-red-200 hover:bg-red-100 disabled:opacity-60 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+                    className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-red-700 bg-red-50 border border-red-200 hover:bg-red-100 disabled:opacity-60 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
                   >
                     <Eraser className="w-3.5 h-3.5" />
-                    仅清除主神通告与骰子
+                    仅清通告与骰子
                   </button>
                   <button
                     type="button"
                     disabled={clearingPublic}
                     onClick={() => requestClearPublicChannel('all')}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 disabled:opacity-60 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+                    className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 disabled:opacity-60 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
-                    一键清除全部公共频道与通告
+                    全部清除
                   </button>
                 </div>
               </div>
@@ -1307,12 +1310,9 @@ export function GmConsole({ onNotify, onConfirm }: GmConsoleProps) {
                     const isUnified = log.player_name === UNIFIED_JUDGMENT_NAME;
 
                     return (
-                      <div
-                        key={log.id}
-                        className="py-3.5 flex items-start justify-between gap-4"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <div key={log.id} className="py-3.5 space-y-2">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs min-w-0">
                             {isAnnouncement ? (
                               <span className="inline-flex items-center gap-1 font-semibold text-red-700">
                                 <AlertTriangle className="w-3.5 h-3.5" />
@@ -1329,7 +1329,7 @@ export function GmConsole({ onNotify, onConfirm }: GmConsoleProps) {
                                 主神统一判定
                               </span>
                             ) : (
-                              <strong className="text-sm text-slate-900">
+                              <strong className="text-sm text-slate-900 break-words">
                                 {log.player_name}
                               </strong>
                             )}
@@ -1341,37 +1341,37 @@ export function GmConsole({ onNotify, onConfirm }: GmConsoleProps) {
                             </span>
                           </div>
 
-                          <div className="mt-1.5 text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">
-                            {isAnnouncement || isDice
-                              ? log.gm_result || log.action_text
-                              : isUnified
-                                ? log.gm_result || log.action_text
-                                : !log.is_secret_action
-                                  ? `行动：${log.action_text}`
-                                  : '（暗中行动）'}
-                          </div>
-
-                          {isUnified && log.action_text && (
-                            <div className="mt-1.5 text-xs text-slate-600 bg-indigo-50/50 border border-indigo-100 rounded-md px-3 py-2 whitespace-pre-wrap">
-                              纳入行动：{'\n'}{log.action_text}
-                            </div>
-                          )}
-
-                          {!isAnnouncement && !isDice && !isUnified && log.gm_result && (
-                            <div className="mt-1.5 text-xs text-slate-600 bg-slate-50 border border-slate-200/80 rounded-md px-3 py-2 whitespace-pre-wrap">
-                              主神判定：{log.gm_result}
-                            </div>
-                          )}
+                          <button
+                            type="button"
+                            onClick={() => void handleHideSingleLog(log.id)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-slate-600 hover:text-red-700 hover:bg-red-50 border border-slate-200 rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            移除
+                          </button>
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={() => void handleHideSingleLog(log.id)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:text-red-700 hover:bg-red-50 border border-slate-200 rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          移除
-                        </button>
+                        <div className="text-sm text-slate-800 whitespace-pre-wrap break-words [overflow-wrap:anywhere] leading-relaxed">
+                          {isAnnouncement || isDice
+                            ? log.gm_result || log.action_text
+                            : isUnified
+                              ? log.gm_result || log.action_text
+                              : !log.is_secret_action
+                                ? `行动：${log.action_text}`
+                                : '（暗中行动）'}
+                        </div>
+
+                        {isUnified && log.action_text && (
+                          <div className="text-xs text-slate-600 bg-indigo-50/50 border border-indigo-100 rounded-md px-3 py-2 whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
+                            纳入行动：{'\n'}{log.action_text}
+                          </div>
+                        )}
+
+                        {!isAnnouncement && !isDice && !isUnified && log.gm_result && (
+                          <div className="text-xs text-slate-600 bg-slate-50 border border-slate-200/80 rounded-md px-3 py-2 whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
+                            主神判定：{log.gm_result}
+                          </div>
+                        )}
                       </div>
                     );
                   })}
@@ -1383,34 +1383,34 @@ export function GmConsole({ onNotify, onConfirm }: GmConsoleProps) {
           {/* SECTION 4: PLAYERS MANAGEMENT */}
           {section === 'players' && (
             <>
-              <div className="grid xl:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-6">
                 {/* Recruit Player */}
-                <section className="bg-white border border-slate-200 rounded-xl p-5">
+                <section className="min-w-0 bg-white border border-slate-200 rounded-xl p-4 sm:p-5">
                   <h2 className="text-sm font-semibold text-slate-900">
                     招募新轮回者（自动填入无限流属性）
                   </h2>
                   <form
                     onSubmit={handleCreatePlayer}
-                    className="mt-3 grid sm:grid-cols-2 gap-2.5"
+                    className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5"
                   >
                     <input
                       type="text"
                       value={newName}
                       onChange={(e) => setNewName(e.target.value)}
                       placeholder="轮回者代号 / 姓名"
-                      className="px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-sky-600"
+                      className="w-full min-w-0 px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-sky-600"
                     />
                     <input
                       type="text"
                       value={newCode}
                       onChange={(e) => setNewCode(e.target.value)}
                       placeholder="专属编号（如：3333）"
-                      className="px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-sky-600"
+                      className="w-full min-w-0 px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-sky-600"
                     />
                     <select
                       value={newPreset}
                       onChange={(e) => setNewPreset(e.target.value as PlayerPresetKey)}
-                      className="px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:border-sky-600"
+                      className="w-full min-w-0 px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:border-sky-600"
                     >
                       {(Object.keys(PLAYER_PRESETS) as PlayerPresetKey[]).map((key) => (
                         <option key={key} value={key}>
@@ -1420,7 +1420,7 @@ export function GmConsole({ onNotify, onConfirm }: GmConsoleProps) {
                     </select>
                     <button
                       type="submit"
-                      className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-colors cursor-pointer"
+                      className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-colors cursor-pointer"
                     >
                       <Plus className="w-4 h-4" />
                       加入小队
@@ -1429,37 +1429,39 @@ export function GmConsole({ onNotify, onConfirm }: GmConsoleProps) {
                 </section>
 
                 {/* Batch Add Stat */}
-                <section className="bg-white border border-slate-200 rounded-xl p-5">
+                <section className="min-w-0 bg-white border border-slate-200 rounded-xl p-4 sm:p-5">
                   <h2 className="text-sm font-semibold text-slate-900">
                     给全体轮回者批量追加 / 更新属性
                   </h2>
                   <form
                     onSubmit={handleBatchAddStat}
-                    className="mt-3 flex flex-wrap sm:flex-nowrap items-center gap-2.5"
+                    className="mt-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5"
                   >
                     <input
                       type="text"
                       value={batchKey}
                       onChange={(e) => setBatchKey(e.target.value)}
                       placeholder="属性名（如：污染度 / 恐怖片倒计时）"
-                      className="flex-1 min-w-[160px] px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-sky-600"
+                      className="w-full sm:flex-1 min-w-0 px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-sky-600"
                     />
-                    <input
-                      type="text"
-                      value={batchVal}
-                      onChange={(e) => setBatchVal(e.target.value)}
-                      placeholder="初始值"
-                      className="w-28 px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-sky-600"
-                    />
-                    <button
-                      type="submit"
-                      className="px-4 py-2 text-sm font-semibold text-white bg-sky-600 hover:bg-sky-700 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                    >
-                      全体添加
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={batchVal}
+                        onChange={(e) => setBatchVal(e.target.value)}
+                        placeholder="初始值"
+                        className="flex-1 sm:w-28 min-w-0 px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-sky-600"
+                      />
+                      <button
+                        type="submit"
+                        className="px-4 py-2 text-sm font-semibold text-white bg-sky-600 hover:bg-sky-700 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                      >
+                        全体添加
+                      </button>
+                    </div>
                   </form>
 
-                  <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between gap-3">
+                  <div className="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2.5">
                     <span className="text-xs text-slate-500">
                       一键将旧面板统一转换为标准无限流属性结构
                     </span>

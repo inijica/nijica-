@@ -152,7 +152,7 @@ export function GmPlayerCard({
   };
 
   return (
-    <article className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col">
+    <article className="min-w-0 bg-white border border-slate-200 rounded-xl p-4 sm:p-5 flex flex-col">
       {/* Header */}
       <div className="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
         <div className="min-w-0">
@@ -238,7 +238,7 @@ export function GmPlayerCard({
                 value={stat.k}
                 onChange={(e) => handleStatChange(idx, 'k', e.target.value)}
                 placeholder="属性名"
-                className="w-[38%] px-2.5 py-1.5 text-xs font-semibold text-sky-900 bg-slate-50 border border-slate-200 rounded-md focus:bg-white focus:outline-none focus:border-sky-600"
+                className="w-[36%] sm:w-[38%] min-w-0 px-2 sm:px-2.5 py-1.5 text-xs font-semibold text-sky-900 bg-slate-50 border border-slate-200 rounded-md focus:bg-white focus:outline-none focus:border-sky-600"
               />
               <input
                 type="text"
@@ -340,7 +340,7 @@ export function GmPlayerCard({
                   value={skill.level}
                   onChange={(e) => handleSkillChange(idx, 'level', e.target.value)}
                   placeholder="等级（如：Lv.1）"
-                  className="w-24 sm:w-28 px-2.5 py-1.5 text-xs font-mono text-sky-900 bg-sky-50/50 border border-sky-200/80 rounded-md tabular-nums focus:bg-white focus:outline-none focus:border-sky-600"
+                  className="w-20 sm:w-28 min-w-0 px-2 sm:px-2.5 py-1.5 text-xs font-mono text-sky-900 bg-sky-50/50 border border-sky-200/80 rounded-md tabular-nums focus:bg-white focus:outline-none focus:border-sky-600"
                 />
                 <button
                   type="button"
